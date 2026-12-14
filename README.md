@@ -1,6 +1,6 @@
-# Sana EIC â€” Dynamic Matrix Management Platform
+# Sana EIC — Dynamic Matrix Management Platform
 
-A database-driven Sana EIC platform built on a **dynamic matrix** (configurable width Ã— height per plan version).
+A database-driven Sana EIC platform built on a **dynamic matrix** (configurable width × height per plan version).
 It covers plan versioning, E-PIN activation, deterministic BFS placement, verified-sale level income,
 an immutable wallet ledger and manual withdrawals.
 
@@ -25,7 +25,7 @@ an immutable wallet ledger and manual withdrawals.
   record; levels are never compressed or re-pressed. A refund writes compensating ledger entries.
 - **Wallet ledger.** All balances are integer paise in `BIGINT`. Every change is an immutable ledger row
   with before/after balances and an idempotency key. Buckets: pending, available, held.
-- **Withdrawals.** Available â†’ held on request. Approve, process, mark paid, reject (releases funds).
+- **Withdrawals.** Available → held on request. Approve, process, mark paid, reject (releases funds).
   Payouts are simulated while `REAL_MONEY_PAYOUTS_ENABLED=false`.
 - **Bank accounts** are encrypted with AES-256-GCM and verified by an admin.
 - **Audit log** for every sensitive action.
@@ -70,7 +70,7 @@ The Vite dev server proxies `/api` to `http://127.0.0.1:3000`.
 | Role | Email | Password |
 | --- | --- | --- |
 | Super admin | `admin@sana-eic.local` | `Admin@12345` |
-| Members | `demo1@sana-eic.local` â€¦ `demo20@sana-eic.local` | `Member@12345` |
+| Members | `demo1@sana-eic.local` … `demo20@sana-eic.local` | `Member@12345` |
 
 The seeder refuses to run against a production database and marks all fixtures with `is_seed_data`.
 
@@ -112,12 +112,12 @@ deploy/    nginx example and docker compose fallback
 
 ## Documentation
 
-- [PROGRESS.md](PROGRESS.md) â€” module status, what is verified
-- [CONTINUE.md](CONTINUE.md) â€” current state and next steps
-- [DATABASE.md](DATABASE.md) â€” schema and money rules
-- [API.md](API.md) â€” endpoint reference
-- [TEST_REPORT.md](TEST_REPORT.md) â€” real test results
-- [DEPLOYMENT.md](DEPLOYMENT.md) â€” production setup
+- [PROGRESS.md](PROGRESS.md) — module status, what is verified
+- [CONTINUE.md](CONTINUE.md) — current state and next steps
+- [DATABASE.md](DATABASE.md) — schema and money rules
+- [API.md](API.md) — endpoint reference
+- [TEST_REPORT.md](TEST_REPORT.md) — real test results
+- [DEPLOYMENT.md](DEPLOYMENT.md) — production setup
 
 ## Security notes
 

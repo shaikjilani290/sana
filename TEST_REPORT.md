@@ -51,7 +51,7 @@ The app was opened in Chromium at `http://127.0.0.1:5173`.
 
 - Login page rendered.
 - A real login as `admin@sana-eic.local` reached `/admin`.
-- The dashboard showed live values from MySQL (`23` members, `10` verified sales, `â‚¹13,600.00`).
+- The dashboard showed live values from MySQL (`23` members, `10` verified sales, `₹13,600.00`).
 - Screenshot: `screenshots/admin-dashboard.png`.
 
 Bug found and fixed during this check: the `TextInput` and `SelectField` components did not forward refs, so

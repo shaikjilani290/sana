@@ -1,7 +1,19 @@
+import { Transform } from 'class-transformer';
 import { IsEmail, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 
 const PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d).{8,72}$/;
 const PASSWORD_MESSAGE = 'password must be 8-72 characters and contain at least one letter and one number';
+
+/**
+ * Sponsor is optional. Empty or whitespace-only values are normalised to
+ * `undefined` so they behave like an omitted field: validation is skipped and
+ * registration stores `users.sponsor_id` as NULL.
+ */
+const normalizeOptionalSponsorCode = ({ value }: { value: unknown }): unknown => {
+  if (typeof value !== 'string') return value;
+  const trimmed = value.trim();
+  return trimmed === '' ? undefined : trimmed;
+};
 
 export class RegisterDto {
   @IsString()
@@ -22,10 +34,17 @@ export class RegisterDto {
   @IsString()
   confirmPassword!: string;
 
+  /**
+   * Optional sponsor member code / referral code (`users.sponsor_id`).
+   * Omitted, empty or whitespace-only values register the member without a
+   * sponsor; a supplied code must be a real, valid sponsor.
+   */
+  @Transform(normalizeOptionalSponsorCode)
+  @IsOptional()
   @IsString()
   @MinLength(4)
   @MaxLength(20)
-  sponsorCode!: string;
+  sponsorCode?: string;
 }
 
 export class LoginDto {

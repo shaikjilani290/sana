@@ -238,7 +238,7 @@ export function AppShell({
         </header>
         <main className="flex-1 px-3 py-4 pb-20 lg:px-5 lg:pb-4">{children}</main>
         <footer className="hidden border-t border-slate-200 px-4 py-2 text-[11px] text-slate-400 lg:block">
-          Sana EIC Â· {variant === 'admin' ? 'Administration console' : 'Member portal'} Â· Financial values in INR
+          Sana EIC · {variant === 'admin' ? 'Administration console' : 'Member portal'} · Financial values in INR
         </footer>
       </div>
 

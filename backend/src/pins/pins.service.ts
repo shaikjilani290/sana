@@ -446,6 +446,9 @@ export class PinsService {
       });
       await manager.save(membership);
 
+      // `member.sponsorId` is null for members who registered without a
+      // sponsor: placement then starts from the plan version's virtual
+      // system root instead of a sponsor subtree.
       const placed = await this.matrix.placeMembership(manager, {
         planVersionId: version.id,
         membershipId: membership.id,

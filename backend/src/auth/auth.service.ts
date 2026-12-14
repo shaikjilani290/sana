@@ -17,6 +17,9 @@ import { AuditService } from '../audit/audit.service';
 import { ChangePasswordDto, LoginDto, RegisterDto } from './auth.dto';
 import type { RequestMeta } from '../common/auth-context';
 
+/** Upper bound while walking a sponsor chain; a cycle always terminates earlier. */
+const MAX_SPONSOR_CHAIN_HOPS = 1000;
+
 export interface PublicUser {
   id: string;
   memberCode: string;
@@ -136,17 +139,8 @@ export class AuthService {
       throw badRequest('PASSWORD_MISMATCH', 'Password confirmation does not match');
     }
 
-    const sponsor = await this.users
-      .createQueryBuilder('u')
-      .where('u.memberCode = :code OR u.referralCode = :code', { code: dto.sponsorCode.trim().toUpperCase() })
-      .getOne();
-    if (!sponsor) throw badRequest('INVALID_SPONSOR', 'Sponsor ID is invalid');
-    if (sponsor.role !== UserRole.MEMBER) {
-      throw badRequest('INVALID_SPONSOR', 'Administrator accounts cannot sponsor members');
-    }
-    if (sponsor.status === UserStatus.BLOCKED || sponsor.status === UserStatus.SUSPENDED) {
-      throw badRequest('INVALID_SPONSOR', 'This sponsor account cannot refer new members');
-    }
+    // Sponsor is optional: no code (or only whitespace) means no sponsor at all.
+    const sponsor = await this.resolveSponsor(dto.sponsorCode);
 
     const email = dto.email.trim().toLowerCase();
     const duplicate = await this.users.findOne({
@@ -170,10 +164,18 @@ export class AuthService {
         passwordHash,
         role: UserRole.MEMBER,
         status: UserStatus.INACTIVE,
-        sponsorId: sponsor.id,
+        // No sponsor by default; assigned below only when a code was supplied.
+        sponsorId: null,
         referralCode: randomCode(8),
       });
       await manager.save(user);
+      if (sponsor) {
+        // A member can never sponsor themselves.
+        if (sponsor.id === user.id) {
+          throw badRequest('SELF_SPONSORSHIP', 'A member cannot sponsor themselves');
+        }
+        user.sponsorId = sponsor.id;
+      }
       user.memberCode = `MEM${100000 + Number(user.id)}`;
       await manager.save(user);
       await manager.save(manager.create(Wallet, { userId: user.id }));
@@ -186,12 +188,61 @@ export class AuthService {
       action: 'MEMBER_REGISTERED',
       entityType: 'USER',
       entityId: created.id,
-      metadata: { memberCode: created.memberCode, sponsorId: sponsor.id },
+      metadata: { memberCode: created.memberCode, sponsorId: created.sponsorId },
       ip: meta?.ip,
       userAgent: meta?.userAgent,
     });
 
     return this.issueTokens(created, meta);
+  }
+
+  /**
+   * Resolves an optional sponsor code (member code or referral code).
+   *
+   * Returns `null` when no code was supplied, so members can register without
+   * a sponsor. A code that was explicitly supplied is fully validated: unknown
+   * codes, administrator sponsors, suspended/blocked sponsors and referral
+   * chains that are already circular are rejected.
+   */
+  private async resolveSponsor(rawCode: string | null | undefined): Promise<User | null> {
+    const code = rawCode?.trim().toUpperCase();
+    if (!code) return null;
+
+    const sponsor = await this.users
+      .createQueryBuilder('u')
+      .where('u.memberCode = :code OR u.referralCode = :code', { code })
+      .getOne();
+    if (!sponsor) throw badRequest('INVALID_SPONSOR', 'Sponsor ID is invalid');
+    if (sponsor.role !== UserRole.MEMBER) {
+      throw badRequest('INVALID_SPONSOR', 'Administrator accounts cannot sponsor members');
+    }
+    if (sponsor.status === UserStatus.BLOCKED || sponsor.status === UserStatus.SUSPENDED) {
+      throw badRequest('INVALID_SPONSOR', 'This sponsor account cannot refer new members');
+    }
+    await this.assertNoReferralCycle(sponsor);
+    return sponsor;
+  }
+
+  /**
+   * Walks the sponsor chain upwards so linking to this sponsor can never
+   * produce a circular referral relationship (A → B → … → A).
+   */
+  private async assertNoReferralCycle(sponsor: User): Promise<void> {
+    const visited = new Set<string>([sponsor.id]);
+    let cursorId = sponsor.sponsorId;
+    let hops = 0;
+    while (cursorId) {
+      if (visited.has(cursorId)) {
+        throw badRequest('CIRCULAR_SPONSOR', 'This sponsor code would create a circular referral relationship');
+      }
+      visited.add(cursorId);
+      const parent = await this.users.findOne({ where: { id: cursorId } });
+      if (!parent) break;
+      cursorId = parent.sponsorId;
+      if (++hops >= MAX_SPONSOR_CHAIN_HOPS) {
+        throw badRequest('CIRCULAR_SPONSOR', 'This sponsor code would create a circular referral relationship');
+      }
+    }
   }
 
   async login(dto: LoginDto, meta?: RequestMeta): Promise<AuthResult> {

@@ -1,6 +1,8 @@
 import axios, { AxiosError, AxiosRequestConfig } from 'axios';
 
 const baseURL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+console.log('ENV API URL:', import.meta.env.VITE_API_BASE_URL);
+console.log('Actual API Base URL:', baseURL);
 
 export const api = axios.create({
   baseURL,

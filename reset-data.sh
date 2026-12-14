@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Reset all data in the sana-eic database except the admin user.
+# Every table is emptied; in `users` only SUPER_ADMIN rows are kept.
+# Connection params match the "local db" section of backend/.env.
+mysql -h 127.0.0.1 -P 3307 -u sana-eic-app -p 'SanaEICApp2026Devx1' sana-eic -e 'SET FOREIGN_KEY_CHECKS=0; DELETE FROM user_bank_accounts; DELETE FROM refresh_tokens; DELETE FROM plans; DELETE FROM plan_versions; DELETE FROM plan_level_commissions; DELETE FROM plan_memberships; DELETE FROM epins; DELETE FROM epin_assignments; DELETE FROM epin_redemptions; DELETE FROM matrix_nodes; DELETE FROM matrix_roots; DELETE FROM matrix_placement_logs; DELETE FROM sales; DELETE FROM commissions; DELETE FROM commission_reversals; DELETE FROM wallets; DELETE FROM wallet_transactions; DELETE FROM withdrawal_settings; DELETE FROM withdrawal_requests; DELETE FROM withdrawal_status_history; DELETE FROM system_settings; DELETE FROM audit_logs; DELETE FROM users WHERE role <> "SUPER_ADMIN"; SET FOREIGN_KEY_CHECKS=1;'

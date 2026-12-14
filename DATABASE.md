@@ -15,7 +15,7 @@ MySQL 8, schema created by one migration: `backend/src/database/migrations/17350
 | `plan_level_commissions` | One income row per level of a version (fixed paise and/or percentage). |
 | `plan_memberships` | A member's active position in a plan version. Unique per (user, version). |
 | `epins` | Activation PINs. Stores `pin_hash` and `pin_last4` only. |
-| `epin_assignments` | Assignment history (from member â†’ to member). |
+| `epin_assignments` | Assignment history (from member → to member). |
 | `epin_redemptions` | One row per successful redemption. |
 | `matrix_roots` | One virtual, non-earning root node per plan version. |
 | `matrix_nodes` | Placement tree. Unique per membership and unique (parent, position). |
@@ -39,7 +39,7 @@ MySQL 8, schema created by one migration: `backend/src/database/migrations/17350
   `applyBasisPoints(amount, basisPoints)` with an integer divisor.
 - Fixed withdrawal charges are stored as whole paise. Percentage charges are stored as percent and converted
   with `decimalToInteger()`.
-- API responses return money as strings (for example `"100000"` = â‚¹1,000.00) so JavaScript never loses
+- API responses return money as strings (for example `"100000"` = ₹1,000.00) so JavaScript never loses
   precision. The frontend formats them with `frontend/src/lib/format.ts`.
 
 ## Key constraints

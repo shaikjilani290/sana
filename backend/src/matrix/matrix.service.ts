@@ -89,6 +89,12 @@ export class MatrixService {
    *
    * Serialised per plan version by locking the plan_versions row, so two
    * concurrent activations can never reserve the same slot.
+   *
+   * Members without a sponsor (`sponsorUserId = null`, or a sponsor without an
+   * active membership in this plan version) start from the plan version's
+   * virtual system root; the same breadth-first search then honours the
+   * configured matrix width and height. No referral relationship is created
+   * here — placement never generates referral or level income.
    */
   async placeMembership(
     manager: EntityManager,

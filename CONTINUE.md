@@ -24,7 +24,7 @@ if the API picks a random port.
 ## Dev logins
 
 - Admin: `admin@sana-eic.local` / `Admin@12345`
-- Members: `demo1@sana-eic.local` â€¦ `demo20@sana-eic.local` / `Member@12345`
+- Members: `demo1@sana-eic.local` … `demo20@sana-eic.local` / `Member@12345`
 
 ## Suggested next steps
 

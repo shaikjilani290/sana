@@ -8,7 +8,8 @@ interface RegisterPayload {
   email: string;
   password: string;
   confirmPassword: string;
-  sponsorCode: string;
+  /** Optional: omitted or empty when the member has no sponsor. */
+  sponsorCode?: string;
 }
 
 interface AuthContextValue {

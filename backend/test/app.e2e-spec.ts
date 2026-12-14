@@ -73,7 +73,7 @@ async function register(input: {
   fullName: string;
   email: string;
   mobile: string;
-  sponsorCode: string;
+  sponsorCode?: string;
   password?: string;
 }): Promise<{ token: string; user: any; status: number; body: any }> {
   const password = input.password ?? 'Member@12345';
@@ -811,5 +811,72 @@ describe('Admin dashboards, reports and audit', () => {
     const ready = await request(http).get('/ready');
     expect(ready.status).toBe(200);
     expect(ready.body.database).toBe('connected');
+  });
+});
+
+describe('Registration without a sponsor', () => {
+  it('creates an inactive, unsponsored member with no matrix position and no income', async () => {
+    const res = await register({
+      fullName: 'Solo Member',
+      email: 'solo@e2e.local',
+      mobile: '9000000006',
+    });
+    expect(res.status).toBe(201);
+    expect(res.user.sponsorId).toBeNull();
+    expect(res.user.sponsorName).toBeNull();
+    expect(res.user.status).toBe('INACTIVE');
+    state.solo = { token: res.token, user: res.user };
+
+    const nodes = await db.query('SELECT id FROM matrix_nodes WHERE user_id = ?', [res.user.id]);
+    expect(nodes).toHaveLength(0);
+
+    const wallet = await request(http).get(`${API}/wallet/balance`).set(...auth(res.token));
+    expect(wallet.body.availableBalancePaise).toBe('0');
+    expect(wallet.body.pendingBalancePaise).toBe('0');
+  });
+
+  it('treats a whitespace-only sponsor code as no sponsor', async () => {
+    const res = await register({
+      fullName: 'Blank Sponsor Member',
+      email: 'blank-sponsor@e2e.local',
+      mobile: '9000000007',
+      sponsorCode: '   ',
+    });
+    expect(res.status).toBe(201);
+    expect(res.user.sponsorId).toBeNull();
+  });
+
+  it('rejects an invalid sponsor code that was explicitly entered', async () => {
+    const res = await register({
+      fullName: 'Unknown Sponsor Member',
+      email: 'unknown-sponsor@e2e.local',
+      mobile: '9000000008',
+      sponsorCode: 'NOSUCHCODE',
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('INVALID_SPONSOR');
+  });
+
+  it('places the member from the plan version system root on E-PIN activation', async () => {
+    const gen = await request(http)
+      .post(`${API}/pins/generate`)
+      .set(...auth(adminToken))
+      .send({ planVersionId: state.mainVersionId, quantity: 1, assignToUserId: state.solo.user.id });
+    expect(gen.status).toBe(201);
+
+    const redeem = await request(http)
+      .post(`${API}/pins/redeem`)
+      .set(...auth(state.solo.token))
+      .send({ planVersionId: state.mainVersionId, pin: gen.body.pins[0].pin });
+    expect(redeem.status).toBe(200);
+    // No sponsor subtree exists, so placement starts from the virtual system root.
+    expect(redeem.body.node.strategy).toBe('SYSTEM_ROOT');
+    expect(redeem.body.node.parentId).toBeTruthy();
+
+    const me = await request(http).get(`${API}/auth/me`).set(...auth(state.solo.token));
+    expect(me.body.status).toBe('ACTIVE');
+
+    const nodes = await db.query('SELECT id FROM matrix_nodes WHERE user_id = ?', [state.solo.user.id]);
+    expect(nodes).toHaveLength(1);
   });
 });

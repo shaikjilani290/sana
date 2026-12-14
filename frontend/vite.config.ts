@@ -9,7 +9,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icons/icon-192.png', 'icons/icon-512.png'],
       manifest: {
-        name: 'Sana EIC â€” Management Platform',
+        name: 'Sana EIC — Management Platform',
         short_name: 'Sana EIC',
         description: 'Dynamic Sana EIC management: plans, placements, E-PINs, commissions, wallets.',
         theme_color: '#4f46e5',

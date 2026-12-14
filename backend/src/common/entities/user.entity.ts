@@ -35,6 +35,11 @@ export class User {
   @Column({ type: 'enum', enum: UserStatus, default: UserStatus.INACTIVE })
   status!: UserStatus;
 
+  /**
+   * Optional sponsor (member code / referral code owner).
+   * NULL when the member registered without a sponsor; matrix placement for
+   * such members starts from the plan version's virtual system root.
+   */
   @Column({ name: 'sponsor_id', type: 'bigint', unsigned: true, nullable: true })
   sponsorId!: string | null;
 

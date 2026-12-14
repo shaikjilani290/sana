@@ -79,7 +79,7 @@ export function LoginPage() {
           <TextInput
             type="password"
             autoComplete="current-password"
-            placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+            placeholder="••••••••"
             error={Boolean(errors.password)}
             {...register('password')}
           />
@@ -114,7 +114,14 @@ const registerSchema = z
     fullName: z.string().min(3, 'Full name must be at least 3 characters'),
     mobile: z.string().regex(/^[0-9+]{7,20}$/, 'Enter a valid mobile number'),
     email: z.string().email('Enter a valid email address'),
-    sponsorCode: z.string().min(4, 'Sponsor ID is required'),
+    // Optional: only validated when the member actually types a code.
+    sponsorCode: z
+      .string()
+      .trim()
+      .refine(
+        (value) => value.length === 0 || (value.length >= 4 && value.length <= 20),
+        'Enter a valid Sponsor ID',
+      ),
     password: z
       .string()
       .regex(/^(?=.*[A-Za-z])(?=.*\d).{8,72}$/, 'At least 8 characters with a letter and a number'),
@@ -140,13 +147,19 @@ export function RegisterPage() {
     handleSubmit,
     setValue,
     watch,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, touchedFields, submitCount },
   } = useForm<RegisterValues>({
+    // Show validation errors only after the member interacts with a field or
+    // submits the form — never as soon as the registration page opens.
+    mode: 'onTouched',
     resolver: zodResolver(registerSchema),
-    defaultValues: { sponsorCode: params.get('ref') ?? '' },
+    defaultValues: { sponsorCode: (params.get('ref') ?? '').toUpperCase() },
   });
 
   const sponsorCode = watch('sponsorCode');
+  const sponsorTouched = Boolean(touchedFields.sponsorCode) || submitCount > 0;
+  const sponsorErrorText =
+    errors.sponsorCode?.message ?? (sponsorTouched ? sponsorError ?? undefined : undefined);
 
   useEffect(() => {
     if (user) navigate(user.role === 'SUPER_ADMIN' ? '/admin' : '/app', { replace: true });
@@ -190,10 +203,14 @@ export function RegisterPage() {
       subtitle="Registration creates an inactive account. Activate a plan with an E-PIN to join a matrix."
     >
       <form className="space-y-3" onSubmit={handleSubmit(onSubmit)}>
-        <FormField label="Sponsor ID or referral code" error={errors.sponsorCode?.message ?? sponsorError ?? undefined} required>
+        <FormField
+          label="Sponsor ID or Referral Code (Optional)"
+          error={sponsorErrorText}
+          hint="Leave this field empty if you do not have a sponsor."
+        >
           <TextInput
-            placeholder="MEM100001"
-            error={Boolean(errors.sponsorCode || sponsorError)}
+            placeholder="Enter Sponsor ID if available"
+            error={Boolean(sponsorErrorText)}
             {...register('sponsorCode')}
             onChange={(event) => {
               setValue('sponsorCode', event.target.value.toUpperCase());
@@ -201,7 +218,7 @@ export function RegisterPage() {
           />
           {checking ? (
             <p className="help flex items-center gap-1">
-              <Loader2 className="h-3 w-3 animate-spin" /> Checking sponsorâ€¦
+              <Loader2 className="h-3 w-3 animate-spin" /> Checking sponsor…
             </p>
           ) : sponsor ? (
             <p className="mt-1 flex items-center gap-1 text-[11px] text-emerald-700">
