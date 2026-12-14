@@ -18,7 +18,7 @@ function AuthFrame({ children, title, subtitle }: { children: React.ReactNode; t
           </span>
           <div>
             <p className="text-sm font-semibold text-slate-900">Sana EIC</p>
-            <p className="text-[11px] text-slate-500">Dynamic matrix management platform</p>
+            <p className="text-[11px] text-slate-500">Dynamic Membership management platform</p>
           </div>
         </div>
         <div className="card p-5">
@@ -26,9 +26,7 @@ function AuthFrame({ children, title, subtitle }: { children: React.ReactNode; t
           <p className="mt-0.5 text-[12px] text-slate-500">{subtitle}</p>
           <div className="mt-4">{children}</div>
         </div>
-        <p className="mt-3 text-center text-[11px] text-slate-400">
-          Financial records are stored in MySQL. All amounts are in INR.
-        </p>
+        
       </div>
     </div>
   );
@@ -100,11 +98,7 @@ export function LoginPage() {
           Create an account
         </Link>
       </div>
-      <div className="mt-3 rounded border border-slate-200 bg-slate-50 px-2.5 py-2 text-[11px] text-slate-500">
-        <p className="font-medium text-slate-600">Development credentials</p>
-        <p>Admin: admin@sana-eic.local / Admin@12345</p>
-        <p>Member: demo1@sana-eic.local / Member@12345</p>
-      </div>
+      
     </AuthFrame>
   );
 }

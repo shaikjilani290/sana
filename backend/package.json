@@ -11,6 +11,7 @@
     "migration:run": "ts-node -r tsconfig-paths/register src/database/migrate.ts run",
     "migration:revert": "ts-node -r tsconfig-paths/register src/database/migrate.ts revert",
     "seed": "ts-node -r tsconfig-paths/register src/database/seed.ts",
+    "reset:data": "node ../script/reset-data.mjs",
     "test": "jest --runInBand --forceExit",
     "test:e2e": "jest --runInBand --forceExit --config test/jest-e2e.json",
     "lint": "tsc --noEmit -p tsconfig.json"
