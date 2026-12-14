@@ -80,10 +80,7 @@ const FULL_WIPE_TABLES = [
   'matrix_nodes',
   'matrix_placement_logs',
   'matrix_roots',
-  'plan_level_commissions',
   'plan_memberships',
-  'plan_versions',
-  'plans',
   'sales',
   'system_settings',
   'withdrawal_requests',
@@ -92,7 +89,12 @@ const FULL_WIPE_TABLES = [
 ];
 
 /** Never touched: schema history (and `users`, handled separately). */
-const PROTECTED_TABLES = ['typeorm_migrations'];
+const PROTECTED_TABLES = [
+  'typeorm_migrations',
+  'plans',
+  'plan_versions',
+  'plan_level_commissions',
+];
 
 function readEnvFile(file) {
   const values = {};
