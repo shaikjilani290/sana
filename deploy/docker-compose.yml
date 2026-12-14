@@ -1,0 +1,58 @@
+# Fallback stack: MySQL 8 + API + static frontend.
+# Run from the project root:
+#   docker compose -f deploy/docker-compose.yml up -d --build
+# First run (migrations):
+#   docker compose -f deploy/docker-compose.yml run --rm api node dist/database/migrate.js run
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: change-root-password
+      MYSQL_DATABASE: sana-eic
+      MYSQL_USER: sana-eic-app
+      MYSQL_PASSWORD: change-app-password
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '-u', 'root', '-pchange-root-password']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  api:
+    build:
+      context: ../backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: sana-eic-app
+      DB_PASSWORD: change-app-password
+      DB_DATABASE: sana-eic
+      JWT_SECRET: replace-with-32-or-more-random-characters
+      JWT_ACCESS_TTL: 30m
+      JWT_REFRESH_TTL_DAYS: 7
+      BANK_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      PUBLIC_APP_URL: http://localhost:8080
+      CORS_ORIGINS: http://localhost:8080
+      REAL_MONEY_PAYOUTS_ENABLED: 'false'
+    ports:
+      - '3000:3000'
+
+  web:
+    build:
+      context: ../frontend
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - '8080:80'
+
+volumes:
+  mysql_data:
