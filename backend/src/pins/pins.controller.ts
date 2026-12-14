@@ -2,7 +2,7 @@ import { Body, Controller, Get, Header, HttpCode, Param, Post, Query, Res } from
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Response } from 'express';
 import { PinsService } from './pins.service';
-import { AssignPinDto, GeneratePinsDto, PinQueryDto, RedeemPinDto, RevokePinDto } from './pins.dto';
+import { GeneratePinsDto, PinQueryDto, RedeemPinDto, RevokePinDto } from './pins.dto';
 import { AuthUser, CurrentUser, ReqMeta, Roles } from '../common/auth-context';
 import type { RequestMeta } from '../common/auth-context';
 import { UserRole } from '../common/enums';
@@ -67,12 +67,6 @@ export class PinsController {
   @Post('generate')
   generate(@Body() dto: GeneratePinsDto, @CurrentUser() user: AuthUser) {
     return this.pins.generate(dto, user.id);
-  }
-
-  @Roles(UserRole.SUPER_ADMIN)
-  @Post('assign')
-  assign(@Body() dto: AssignPinDto, @CurrentUser() user: AuthUser) {
-    return this.pins.assign(dto, user.id);
   }
 
   @Roles(UserRole.SUPER_ADMIN)

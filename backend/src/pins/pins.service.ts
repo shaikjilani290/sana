@@ -23,7 +23,7 @@ import { AuditService } from '../audit/audit.service';
 import { MatrixService } from '../matrix/matrix.service';
 import { SettingsService } from '../settings/settings.service';
 import { WalletService } from '../wallet/wallet.service';
-import { AssignPinDto, GeneratePinsDto, PinQueryDto, RedeemPinDto, RevokePinDto } from './pins.dto';
+import { GeneratePinsDto, PinQueryDto, RedeemPinDto, RevokePinDto } from './pins.dto';
 import type { RequestMeta } from '../common/auth-context';
 
 interface EpinView {
@@ -115,13 +115,6 @@ export class PinsService {
       throw badRequest('PLAN_NOT_PIN_ELIGIBLE', 'This plan version does not accept activation PINs');
     }
 
-    let assignTo: User | null = null;
-    if (dto.assignToUserId) {
-      assignTo = await this.users.findOne({ where: { id: dto.assignToUserId } });
-      if (!assignTo) throw notFound('USER_NOT_FOUND', 'Member to assign does not exist');
-      if (assignTo.role !== 'MEMBER') throw badRequest('NOT_A_MEMBER', 'PINs can only be assigned to members');
-    }
-
     const settings = await this.settings.getSystemSettings();
     const expiresAt = dto.expiresAt
       ? new Date(dto.expiresAt)
@@ -141,24 +134,13 @@ export class PinsService {
           planId: version.planId,
           planVersionId: version.id,
           batchReference,
-          status: assignTo ? EpinStatus.ASSIGNED : EpinStatus.UNUSED,
-          assignedToUserId: assignTo ? assignTo.id : null,
-          assignedAt: assignTo ? new Date() : null,
+          status: EpinStatus.UNUSED,
+          assignedToUserId: null,
+          assignedAt: null,
           expiresAt,
           createdByUserId: actorId,
         });
         await manager.save(epin);
-        if (assignTo) {
-          await manager.save(
-            manager.create(EpinAssignment, {
-              epinId: epin.id,
-              fromUserId: null,
-              toUserId: assignTo.id,
-              assignedByUserId: actorId,
-              note: dto.note ?? 'Assigned at generation',
-            }),
-          );
-        }
         results.push({ id: epin.id, reference: epin.reference, pin });
       }
       return results;
@@ -172,7 +154,6 @@ export class PinsService {
       metadata: {
         planVersionId: version.id,
         quantity: dto.quantity,
-        assignedTo: assignTo?.id ?? null,
         references: issued.map((i) => i.reference),
       },
     });
@@ -217,54 +198,6 @@ export class PinsService {
     });
 
     return { id: epin.id, reference: epin.reference, pin: epin.pin };
-  }
-
-  async assign(dto: AssignPinDto, actorId: string) {
-    const epin = dto.epinId
-      ? await this.epins.findOne({ where: { id: dto.epinId } })
-      : dto.reference
-        ? await this.epins.findOne({ where: { reference: dto.reference.toUpperCase() } })
-        : null;
-    if (!epin) throw notFound('PIN_NOT_FOUND', 'PIN does not exist');
-    if (epin.status === EpinStatus.USED) throw conflict('PIN_ALREADY_USED', 'This PIN has already been redeemed');
-    if (epin.status === EpinStatus.REVOKED) throw conflict('PIN_REVOKED', 'This PIN has been revoked');
-
-    const target = await this.users.findOne({ where: { id: dto.toUserId } });
-    if (!target) throw notFound('USER_NOT_FOUND', 'Member does not exist');
-    if (target.role !== 'MEMBER') throw badRequest('NOT_A_MEMBER', 'PINs can only be assigned to members');
-
-    const updated = await this.dataSource.transaction(async (manager) => {
-      await manager.update(
-        Epin,
-        { id: epin.id },
-        {
-          status: EpinStatus.ASSIGNED,
-          assignedToUserId: target.id,
-          assignedAt: new Date(),
-        },
-      );
-      await manager.save(
-        manager.create(EpinAssignment, {
-          epinId: epin.id,
-          fromUserId: epin.assignedToUserId,
-          toUserId: target.id,
-          assignedByUserId: actorId,
-          note: dto.note ?? '',
-        }),
-      );
-      return manager.findOne(Epin, { where: { id: epin.id } });
-    });
-
-    await this.audit.record({
-      actorUserId: actorId,
-      action: 'EPIN_ASSIGNED',
-      entityType: 'EPIN',
-      entityId: epin.id,
-      metadata: { reference: epin.reference, toUserId: target.id, toMemberCode: target.memberCode },
-    });
-
-    const [view] = await this.decorate([updated!]);
-    return view;
   }
 
   async revoke(dto: RevokePinDto, actorId: string) {
@@ -435,9 +368,8 @@ export class PinsService {
       if (epin.status === EpinStatus.REVOKED) {
         throw conflict('PIN_REVOKED', 'This PIN has been revoked by the administrator');
       }
-      if (epin.assignedToUserId !== userId) {
-        throw forbidden('PIN_NOT_ASSIGNED', 'This PIN is not assigned to your account');
-      }
+      // No assignment concept: any member may redeem any available PIN, and the
+      // row lock above plus the USED status below guarantee single use.
       if (epin.expiresAt && epin.expiresAt.getTime() < Date.now()) {
         throw badRequest('PIN_EXPIRED', 'This PIN has expired');
       }

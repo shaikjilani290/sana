@@ -15,7 +15,7 @@ MySQL 8, schema created by one migration: `backend/src/database/migrations/17350
 | `plan_level_commissions` | One income row per level of a version (fixed paise and/or percentage). |
 | `plan_memberships` | A member's active position in a plan version. Unique per (user, version). |
 | `epins` | Activation PINs. Stores `pin_hash` and `pin_last4` only. |
-| `epin_assignments` | Assignment history (from member → to member). |
+| `epin_assignments` | Legacy assignment history (from member → to member). No longer written: PINs are no longer assigned. |
 | `epin_redemptions` | One row per successful redemption. |
 | `matrix_roots` | One virtual, non-earning root node per plan version. |
 | `matrix_nodes` | Placement tree. Unique per membership and unique (parent, position). |

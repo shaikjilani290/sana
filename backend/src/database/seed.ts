@@ -294,11 +294,11 @@ async function main(): Promise<void> {
 
   // --- PINs ------------------------------------------------------------------
   const starterBatch = await pins.generate(
-    { planVersionId: starterVersion.id, quantity: 30, note: 'Development fixture batch' },
+    { planVersionId: starterVersion.id, quantity: 30 },
     admin.id,
   );
   const premiumBatch = await pins.generate(
-    { planVersionId: premiumVersion.id, quantity: 20, note: 'Development fixture batch' },
+    { planVersionId: premiumVersion.id, quantity: 20 },
     admin.id,
   );
   console.log(`PINs generated: ${starterBatch.count} starter, ${premiumBatch.count} premium`);
@@ -310,13 +310,11 @@ async function main(): Promise<void> {
   for (let i = 0; i < starterMembers.length; i++) {
     const member = starterMembers[i];
     const pin = starterBatch.pins[i];
-    await pins.assign({ epinId: pin.id, toUserId: member.id, note: 'Seed activation' }, admin.id);
     await pins.redeem(member.id, { planVersionId: starterVersion.id, pin: pin.pin }, { ip: '127.0.0.1', userAgent: 'seed-script' });
   }
   for (let i = 0; i < premiumMembers.length; i++) {
     const member = premiumMembers[i];
     const pin = premiumBatch.pins[i];
-    await pins.assign({ epinId: pin.id, toUserId: member.id, note: 'Seed activation' }, admin.id);
     await pins.redeem(member.id, { planVersionId: premiumVersion.id, pin: pin.pin }, { ip: '127.0.0.1', userAgent: 'seed-script' });
   }
   console.log(`Activated ${starterMembers.length} members in starter plan and ${premiumMembers.length} in premium plan`);

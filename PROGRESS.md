@@ -18,7 +18,7 @@ Status legend:
 | Members and profile | VERIFIED | e2e registration, guard checks, status change; report/CSV code compiled |
 | Plans, validation, versions, immutability | VERIFIED | 5 e2e tests, structural edit refused, version archive proven |
 | Deterministic BFS matrix + root per version | VERIFIED | e2e sponsor chain, `MATRIX_FULL`, tree query |
-| E-PIN generate / assign / revoke / redeem | VERIFIED | e2e raw-once, hash-only listing, double and parallel redemption |
+| E-PIN generate / reveal / revoke / redeem | VERIFIED | e2e raw reveal, single-use, double and parallel redemption |
 | Referrals | IMPLEMENTED BUT UNVERIFIED | Services and routes compile; not exercised by tests |
 | Sales verification | VERIFIED | e2e pending/verify/duplicate/refund |
 | Level income engine, skipped levels, reversals | VERIFIED | e2e amounts, skip reason, compensation, settle |

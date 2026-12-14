@@ -113,14 +113,12 @@ check('new member has token and id', Boolean(applicantToken && applicantId));
 const beforePlans = await call('GET', '/members/me/plans', undefined, applicantToken);
 check('new member has no plan before activation', (beforePlans.body?.data ?? beforePlans.body ?? []).length === 0, errMessage(beforePlans.body));
 
-// 4. PIN generate (raw PIN visible once) and assign
+// 4. PIN generate (raw PIN returned once, revealable later)
 const gen = await call('POST', '/pins/generate', {
   planVersionId: starterVersion.id,
   quantity: 1,
-  assignToUserId: applicantId,
-  note: 'smoke test',
 }, admin);
-check('generate+assign PIN 201/200', gen.status === 201 || gen.status === 200, errMessage(gen.body));
+check('generate PIN 201/200', gen.status === 201 || gen.status === 200, errMessage(gen.body));
 const rawPin = gen.body?.pins?.[0]?.pin ?? gen.body?.pins?.[0]?.rawPin ?? gen.body?.pins?.[0]?.code;
 check('PIN returned once at issuance', typeof rawPin === 'string' && rawPin.length >= 8, JSON.stringify(gen.body).slice(0, 300));
 
@@ -146,12 +144,15 @@ if (rawPin) {
   check('reused PIN rejected', again.status === 400 || again.status === 409, `${again.status} ${errMessage(again.body)}`);
 }
 
-// Unassigned PIN cannot be redeemed by someone else
+// The admin can reveal a stored raw PIN later (audited)
 const gen2 = await call('POST', '/pins/generate', { planVersionId: starterVersion.id, quantity: 1 }, admin);
 const rawPin2 = gen2.body?.pins?.[0]?.pin ?? gen2.body?.pins?.[0]?.rawPin ?? gen2.body?.pins?.[0]?.code;
-if (rawPin2) {
-  const wrongUser = await call('POST', '/pins/redeem', { planVersionId: starterVersion.id, pin: rawPin2 }, applicantToken);
-  check('unassigned PIN rejected (PIN_NOT_ASSIGNED)', wrongUser.status === 400 || wrongUser.status === 403 || wrongUser.status === 404, `${wrongUser.status} ${errMessage(wrongUser.body)}`);
+const pinId2 = gen2.body?.pins?.[0]?.id;
+if (pinId2) {
+  const reveal = await call('GET', `/pins/${pinId2}/reveal`, undefined, admin);
+  check('reveal returns the stored raw PIN', reveal.status === 200 && reveal.body?.pin === rawPin2, `${reveal.status} ${errMessage(reveal.body)}`);
+} else {
+  check('reveal skipped (no pin id)', false, JSON.stringify(gen2.body).slice(0, 300));
 }
 
 // 7. Sale + verification + commission distribution

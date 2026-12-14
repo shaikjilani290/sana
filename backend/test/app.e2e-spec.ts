@@ -368,20 +368,20 @@ describe('E-PIN activation and matrix placement', () => {
     expect(res.body.error).toBe('FORBIDDEN');
   });
 
-  it('refuses redemption of a PIN assigned to someone else', async () => {
+  it('rejects redemption of an unknown PIN', async () => {
     const res = await request(http)
       .post(`${API}/pins/redeem`)
       .set(...auth(state.alice.token))
-      .send({ planVersionId: state.mainVersionId, pin: state.unassignedPin });
-    expect(res.status).toBe(403);
-    expect(res.body.error).toBe('PIN_NOT_ASSIGNED');
+      .send({ planVersionId: state.mainVersionId, pin: 'ZZZZ-ZZZZ-ZZZZ-ZZZZ' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('INVALID_PIN');
   });
 
   it('activates a membership and places the member', async () => {
     const gen = await request(http)
       .post(`${API}/pins/generate`)
       .set(...auth(adminToken))
-      .send({ planVersionId: state.mainVersionId, quantity: 1, assignToUserId: state.alice.user.id });
+      .send({ planVersionId: state.mainVersionId, quantity: 1 });
     state.alicePin = gen.body.pins[0].pin;
 
     const redeem = await request(http)
@@ -410,7 +410,7 @@ describe('E-PIN activation and matrix placement', () => {
     expect(res.body.error).toBe('PIN_ALREADY_USED');
   });
 
-  it('redeems a PIN only once under two parallel requests', async () => {
+  it('lets any member redeem an available PIN, exactly once under two parallel requests', async () => {
     const dave = await register({
       fullName: 'Dave Member',
       email: 'dave@e2e.local',
@@ -421,7 +421,7 @@ describe('E-PIN activation and matrix placement', () => {
     const gen = await request(http)
       .post(`${API}/pins/generate`)
       .set(...auth(adminToken))
-      .send({ planVersionId: state.mainVersionId, quantity: 1, assignToUserId: dave.user.id });
+      .send({ planVersionId: state.mainVersionId, quantity: 1 });
     const pin = gen.body.pins[0].pin;
     const redeem = () =>
       request(http)
@@ -440,7 +440,7 @@ describe('E-PIN activation and matrix placement', () => {
     const gen = await request(http)
       .post(`${API}/pins/generate`)
       .set(...auth(adminToken))
-      .send({ planVersionId: state.mainVersionId, quantity: 1, assignToUserId: state.alice.user.id });
+      .send({ planVersionId: state.mainVersionId, quantity: 1 });
     const res = await request(http)
       .post(`${API}/pins/redeem`)
       .set(...auth(state.alice.token))
@@ -472,7 +472,7 @@ describe('E-PIN activation and matrix placement', () => {
       const gen = await request(http)
         .post(`${API}/pins/generate`)
         .set(...auth(adminToken))
-        .send({ planVersionId: state.mainVersionId, quantity: 1, assignToUserId: member.user.id });
+        .send({ planVersionId: state.mainVersionId, quantity: 1 });
       const redeem = await request(http)
         .post(`${API}/pins/redeem`)
         .set(...auth(member.token))
@@ -518,7 +518,7 @@ describe('E-PIN activation and matrix placement', () => {
       const gen = await request(http)
         .post(`${API}/pins/generate`)
         .set(...auth(adminToken))
-        .send({ planVersionId: tinyVersionId, quantity: 1, assignToUserId: member.user.id });
+        .send({ planVersionId: tinyVersionId, quantity: 1 });
       const redeem = await request(http)
         .post(`${API}/pins/redeem`)
         .set(...auth(member.token))
@@ -529,7 +529,7 @@ describe('E-PIN activation and matrix placement', () => {
     const gen = await request(http)
       .post(`${API}/pins/generate`)
       .set(...auth(adminToken))
-      .send({ planVersionId: tinyVersionId, quantity: 1, assignToUserId: state.carol.user.id });
+      .send({ planVersionId: tinyVersionId, quantity: 1 });
     const full = await request(http)
       .post(`${API}/pins/redeem`)
       .set(...auth(state.carol.token))
@@ -537,11 +537,12 @@ describe('E-PIN activation and matrix placement', () => {
     expect(full.status).toBe(409);
     expect(full.body.error).toBe('MATRIX_FULL');
 
-    const pins = await request(http)
-      .get(`${API}/pins/my-pins`)
-      .set(...auth(state.carol.token));
-    const assigned = (pins.body.data ?? []).find((p: any) => p.planVersionId === tinyVersionId);
-    expect(assigned.status).toBe('ASSIGNED');
+    // The PIN stays unused and available to whoever tries next.
+    const unused = await request(http)
+      .get(`${API}/pins?planVersionId=${tinyVersionId}&status=UNUSED&page=1&limit=20`)
+      .set(...auth(adminToken));
+    expect(unused.status).toBe(200);
+    expect(unused.body.data).toHaveLength(1);
   });
 });
 
@@ -879,7 +880,7 @@ describe('Registration without a sponsor', () => {
     const gen = await request(http)
       .post(`${API}/pins/generate`)
       .set(...auth(adminToken))
-      .send({ planVersionId: state.mainVersionId, quantity: 1, assignToUserId: state.solo.user.id });
+      .send({ planVersionId: state.mainVersionId, quantity: 1 });
     expect(gen.status).toBe(201);
 
     const redeem = await request(http)

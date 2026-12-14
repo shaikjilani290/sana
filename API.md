@@ -70,12 +70,12 @@ Roles: `SUPER_ADMIN` (admin console) and `MEMBER`.
 
 | Method | Path | Role |
 | --- | --- | --- |
-| POST | `/pins/generate` | Admin. Raw PINs returned once |
-| POST | `/pins/assign` | Admin |
+| POST | `/pins/generate` | Admin. Raw PINs returned once, also revealable later |
+| GET | `/pins/:id/reveal` | Admin. Returns the raw PIN (audited) |
 | POST | `/pins/revoke` | Admin |
 | GET | `/pins` | Admin inventory (no raw PINs) |
 | GET | `/pins/counts` | Admin |
-| GET | `/pins/history`, `/pins/assignment-history` | Admin |
+| GET | `/pins/history`, `/pins/assignment-history` | Admin (legacy assignment history) |
 | GET | `/pins/export` | Admin CSV |
 | GET | `/pins/my-pins` | Member |
 | POST | `/pins/redeem` | Member. Atomic activation + placement |

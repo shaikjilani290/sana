@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Ban, Download, KeyRound, Plus, Send } from 'lucide-react';
+import { AlertTriangle, Ban, Download, KeyRound, Plus } from 'lucide-react';
 import { api, errorMessage } from '../../lib/api';
 import type { EpinRow, Paginated } from '../../types';
 import {
@@ -22,7 +22,7 @@ import {
   Tabs,
   TextInput,
 } from '../../components/ui';
-import { MemberPicker, PlanVersionPicker } from '../../components/pickers';
+import { PlanVersionPicker } from '../../components/pickers';
 import { useDebounced } from '../../hooks/useDebounced';
 import { useToast } from '../../hooks/useToast';
 import { dateTime } from '../../lib/format';
@@ -47,14 +47,12 @@ export function AdminPinsPage() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [generateOpen, setGenerateOpen] = useState(false);
-  const [assignTarget, setAssignTarget] = useState<EpinRow | null>(null);
   const [revokeTarget, setRevokeTarget] = useState<EpinRow | null>(null);
   const [revokeReason, setRevokeReason] = useState('');
   const [generated, setGenerated] = useState<{ pins: GeneratedPin[]; batch: string } | null>(null);
   const [revealedPins, setRevealedPins] = useState<Record<string, string>>({});
   const [revealingId, setRevealingId] = useState<string | null>(null);
-  const [form, setForm] = useState({ planVersionId: '', quantity: '10', expiresAt: '', assignToUserId: '', note: '' });
-  const [assignTo, setAssignTo] = useState('');
+  const [form, setForm] = useState({ planVersionId: '', quantity: '10', expiresAt: '' });
   const [error, setError] = useState<string | null>(null);
   const debounced = useDebounced(search);
   const toast = useToast();
@@ -82,8 +80,6 @@ export function AdminPinsPage() {
           planVersionId: form.planVersionId,
           quantity: Number(form.quantity),
           expiresAt: form.expiresAt ? new Date(form.expiresAt).toISOString() : undefined,
-          assignToUserId: form.assignToUserId || undefined,
-          note: form.note || undefined,
         })
       ).data as { pins: GeneratedPin[]; batchReference: string },
     onSuccess: (result) => {
@@ -94,18 +90,6 @@ export function AdminPinsPage() {
       void queryClient.invalidateQueries({ queryKey: ['pin-counts'] });
     },
     onError: (err) => setError(errorMessage(err)),
-  });
-
-  const assignMutation = useMutation({
-    mutationFn: async () => (await api.post('/pins/assign', { epinId: assignTarget?.id, toUserId: assignTo })).data,
-    onSuccess: () => {
-      toast.success('PIN assigned');
-      setAssignTarget(null);
-      setAssignTo('');
-      void queryClient.invalidateQueries({ queryKey: ['pins'] });
-      void queryClient.invalidateQueries({ queryKey: ['pin-counts'] });
-    },
-    onError: (err) => toast.error(errorMessage(err)),
   });
 
   /** Fetch the raw PIN so it can be displayed and copied from the list. */
@@ -221,14 +205,9 @@ export function AdminPinsPage() {
       render: (row: EpinRow) => (
         <div className="flex justify-end gap-1">
           {row.status !== 'USED' && row.status !== 'REVOKED' ? (
-            <>
-              <Button size="sm" onClick={() => { setAssignTarget(row); setAssignTo(row.assignedToUserId ?? ''); }}>
-                <Send className="h-3.5 w-3.5" /> Assign
-              </Button>
-              <Button size="sm" variant="danger" onClick={() => setRevokeTarget(row)}>
-                <Ban className="h-3.5 w-3.5" />
-              </Button>
-            </>
+            <Button size="sm" variant="danger" onClick={() => setRevokeTarget(row)}>
+              <Ban className="h-3.5 w-3.5" />
+            </Button>
           ) : null}
         </div>
       ),
@@ -330,12 +309,6 @@ export function AdminPinsPage() {
               <TextInput type="date" value={form.expiresAt} onChange={(event) => setForm({ ...form, expiresAt: event.target.value })} />
             </FormField>
           </div>
-          <FormField label="Assign to member (optional)">
-            <MemberPicker value={form.assignToUserId} onChange={(value) => setForm({ ...form, assignToUserId: value })} />
-          </FormField>
-          <FormField label="Note">
-            <TextInput value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} placeholder="Batch note" />
-          </FormField>
           {error ? <p className="text-[12px] text-red-600">{error}</p> : null}
         </div>
       </Modal>
@@ -386,32 +359,6 @@ export function AdminPinsPage() {
             </tbody>
           </table>
         </div>
-      </Modal>
-
-      <Modal
-        open={Boolean(assignTarget)}
-        onClose={() => setAssignTarget(null)}
-        title={`Assign PIN ${assignTarget?.reference ?? ''}`}
-        footer={
-          <>
-            <Button onClick={() => setAssignTarget(null)}>Cancel</Button>
-            <Button
-              variant="primary"
-              loading={assignMutation.isPending}
-              disabled={!assignTo}
-              onClick={() => assignMutation.mutate()}
-            >
-              Assign PIN
-            </Button>
-          </>
-        }
-      >
-        <FormField label="Member" required>
-          <MemberPicker value={assignTo} onChange={setAssignTo} />
-        </FormField>
-        <p className="mt-2 text-[11px] text-slate-500">
-          The member can redeem this PIN for {assignTarget?.planName} v{assignTarget?.planVersion}.
-        </p>
       </Modal>
 
       <ConfirmDialog

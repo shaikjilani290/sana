@@ -26,33 +26,6 @@ export class GeneratePinsDto {
   @IsOptional()
   @IsDateString()
   expiresAt?: string;
-
-  @IsOptional()
-  @IsString()
-  assignToUserId?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  note?: string;
-}
-
-export class AssignPinDto {
-  @IsOptional()
-  @IsString()
-  epinId?: string;
-
-  @IsOptional()
-  @IsString()
-  reference?: string;
-
-  @IsString()
-  toUserId!: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  note?: string;
 }
 
 export class RevokePinDto {

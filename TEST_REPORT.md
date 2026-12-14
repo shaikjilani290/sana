@@ -32,7 +32,7 @@ Coverage by area:
 
 Selected behaviours proven by the suite:
 
-- `MATRIX_FULL` returns HTTP 409 and the assigned PIN stays `ASSIGNED`.
+- `MATRIX_FULL` returns HTTP 409 and the unused PIN stays `UNUSED` and available to the next attempt.
 - Two parallel redemptions of one PIN give exactly one 200 and one 409; only one membership exists.
 - A suspended beneficiary produces a `SKIPPED` commission with amount recorded; the next level is still paid.
 - A refund writes reversal entries and marks the sale `REFUNDED`; a second refund is refused.
@@ -41,7 +41,7 @@ Selected behaviours proven by the suite:
 ## Live HTTP smoke test
 
 `node script/smoke.mjs` against the running dev API with the seeded database: **38 checks passed, 0 failed**.
-It covers login, guards, dashboard, plans, registration, PIN generate/assign/redeem, reuse refusal,
+It covers login, guards, dashboard, plans, registration, PIN generate/reveal/redeem, reuse refusal,
 sale verification, commission creation, matrix tree, withdrawal preview, overdraft refusal,
 reports, audit and refusal of structural plan edits.
 

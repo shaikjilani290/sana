@@ -122,7 +122,7 @@ export function MemberActivatePlanPage() {
 
   const pinsQuery = useQuery({
     queryKey: ['my-pins'],
-    queryFn: async () => (await api.get<{ data: EpinRow[]; counts: { available: number } }>('/pins/my-pins')).data,
+    queryFn: async () => (await api.get<{ data: EpinRow[]; counts: { available: number; used: number; revoked: number } }>('/pins/my-pins')).data,
   });
 
   const mutation = useMutation({
@@ -148,7 +148,7 @@ export function MemberActivatePlanPage() {
 
   return (
     <div>
-      <PageHeader title="Activate plan" description="Redeem an activation PIN assigned to your account" />
+      <PageHeader title="Activate plan" description="Redeem an available activation PIN — each PIN works once" />
       <div className="grid gap-3 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader title="Activation" />
@@ -218,12 +218,12 @@ export function MemberActivatePlanPage() {
         <Card>
           <CardHeader title="Before you activate" />
           <div className="card-body space-y-2 text-[12px] text-slate-600">
-            <p>• Your PIN must be assigned to your account by the administrator or your sponsor.</p>
+            <p>• Any available (unused) activation PIN works — ask the administrator for one.</p>
             <p>• A PIN works only for the plan version it was generated for.</p>
             <p>• Each plan version allows one position per member.</p>
             <p>• Activation places you in the matrix but does not create income.</p>
             <p className="rounded border border-slate-200 bg-slate-50 px-2 py-1.5">
-              Available PINs on your account: <strong>{pinsQuery.data?.counts.available ?? 0}</strong>
+              Activation PINs you have redeemed: <strong>{pinsQuery.data?.counts.used ?? 0}</strong>
             </p>
           </div>
         </Card>
@@ -247,14 +247,10 @@ export function MemberPinsPage() {
 
   return (
     <div>
-      <PageHeader title="My E-PINs" description="Activation PIN metadata and activation history" />
-      <div className="mb-3 grid grid-cols-3 gap-3">
+      <PageHeader title="My E-PINs" description="Activation PINs you have redeemed and your activation history" />
+      <div className="mb-3 grid grid-cols-2 gap-3">
         <Card className="px-4 py-3">
-          <p className="text-[11px] uppercase tracking-wide text-slate-500">Available</p>
-          <p className="text-xl font-semibold text-slate-900">{data?.counts.available ?? 0}</p>
-        </Card>
-        <Card className="px-4 py-3">
-          <p className="text-[11px] uppercase tracking-wide text-slate-500">Used</p>
+          <p className="text-[11px] uppercase tracking-wide text-slate-500">Redeemed</p>
           <p className="text-xl font-semibold text-slate-900">{data?.counts.used ?? 0}</p>
         </Card>
         <Card className="px-4 py-3">
@@ -264,7 +260,7 @@ export function MemberPinsPage() {
       </div>
 
       <Card className="mb-3">
-        <CardHeader title="Assigned PINs" subtitle="Raw PIN values are never shown again" />
+        <CardHeader title="Your PINs" subtitle="Each activation PIN can be used once" />
         {isLoading ? (
           <LoadingSkeleton rows={4} />
         ) : (
@@ -290,13 +286,12 @@ export function MemberPinsPage() {
                 ),
               },
               { key: 'status', header: 'Status', render: (row: EpinRow) => <StatusBadge status={row.status} /> },
-              { key: 'assigned', header: 'Assigned', render: (row: EpinRow) => <span className="text-[11px] text-slate-500">{dateTime(row.assignedAt)}</span> },
               { key: 'used', header: 'Used', render: (row: EpinRow) => <span className="text-[11px] text-slate-500">{dateTime(row.usedAt)}</span> },
               { key: 'expires', header: 'Expires', render: (row: EpinRow) => <span className="text-[11px] text-slate-500">{dateTime(row.expiresAt)}</span> },
             ]}
             rows={data?.data ?? []}
             rowKey={(row) => row.id}
-            emptyMessage="No PINs assigned to your account yet"
+            emptyMessage="No PINs yet"
           />
         )}
       </Card>

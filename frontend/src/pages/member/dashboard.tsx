@@ -57,8 +57,8 @@ export function MemberDashboardPage() {
           <div>
             <p className="font-medium">Your account is inactive.</p>
             <p className="mt-0.5">
-              Registration alone does not place you in a matrix and does not create income. Redeem an activation PIN assigned to
-              your account to join a plan. Ask your sponsor or the administrator for a PIN.
+              Registration alone does not place you in a matrix and does not create income. Redeem an available activation PIN
+              to join a plan. Ask your sponsor or the administrator for one.
             </p>
             <Link to="/app/activate" className="mt-1 inline-flex items-center gap-1 font-medium text-amber-900 underline">
               Go to plan activation <ArrowUpRight className="h-3 w-3" />
