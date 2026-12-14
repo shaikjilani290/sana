@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, HttpCode, Post, Query, Res } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Param, Post, Query, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Response } from 'express';
 import { PinsService } from './pins.service';
@@ -55,6 +55,12 @@ export class PinsController {
     const csv = await this.pins.exportCsv(query);
     res.setHeader('Content-Disposition', 'attachment; filename="epin-report.csv"');
     res.send(csv);
+  }
+
+  @Roles(UserRole.SUPER_ADMIN)
+  @Get(':id/reveal')
+  reveal(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.pins.reveal(id, user.id);
   }
 
   @Roles(UserRole.SUPER_ADMIN)

@@ -6,6 +6,7 @@ import {
   SelectHTMLAttributes,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { AlertCircle, Check, ChevronLeft, ChevronRight, Copy, Loader2, Search, X } from 'lucide-react';
@@ -572,21 +573,85 @@ export function Tabs({
 
 /* -------------------------------------------------------------- CopyButton */
 
-export function CopyButton({ value, label = 'Copy' }: { value: string; label?: string }) {
-  const [copied, setCopied] = useState(false);
-  const handleCopy = async () => {
-    try {
+/**
+ * Copy text to the clipboard.
+ *
+ * The async Clipboard API (`navigator.clipboard`) only exists in secure
+ * contexts and needs the `clipboard-write` permission, so it can be missing or
+ * rejected when the app is served over plain HTTP or embedded in an iframe
+ * (preview panels). In that case we fall back to the legacy
+ * `document.execCommand('copy')` path, which works from a user gesture.
+ */
+async function copyTextToClipboard(value: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(value);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
+      return true;
     }
+  } catch {
+    // Blocked or unavailable — try the legacy path below.
+  }
+
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = value;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.top = '0';
+    textarea.style.left = '0';
+    textarea.style.width = '1px';
+    textarea.style.height = '1px';
+    textarea.style.padding = '0';
+    textarea.style.border = '0';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    textarea.focus();
+    textarea.select();
+    textarea.setSelectionRange(0, textarea.value.length);
+    const copied = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    previousFocus?.focus();
+
+    return copied;
+  } catch {
+    return false;
+  }
+}
+
+type CopyStatus = 'idle' | 'copied' | 'failed';
+
+export function CopyButton({ value, label = 'Copy' }: { value: string; label?: string }) {
+  const [status, setStatus] = useState<CopyStatus>('idle');
+  const resetTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(resetTimer.current), []);
+
+  const handleCopy = async () => {
+    const copied = await copyTextToClipboard(value);
+    window.clearTimeout(resetTimer.current);
+    setStatus(copied ? 'copied' : 'failed');
+    resetTimer.current = window.setTimeout(() => setStatus('idle'), copied ? 2000 : 4000);
   };
+
+  if (status === 'failed') {
+    return (
+      <Button
+        size="sm"
+        variant="danger"
+        onClick={handleCopy}
+        title="The browser blocked clipboard access. Click to retry, or select the text and press Ctrl+C."
+      >
+        <AlertCircle className="h-3.5 w-3.5" /> Copy failed — retry
+      </Button>
+    );
+  }
+
   return (
     <Button size="sm" onClick={handleCopy}>
-      {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-      {copied ? 'Copied' : label}
+      {status === 'copied' ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+      {status === 'copied' ? 'Copied' : label}
     </Button>
   );
 }

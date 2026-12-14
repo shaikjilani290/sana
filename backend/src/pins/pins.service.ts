@@ -135,6 +135,7 @@ export class PinsService {
         const { pin, pinHash } = generateSecurePin();
         const epin = manager.create(Epin, {
           reference: `EPN-${randomCode(4)}-${randomCode(4)}`,
+          pin,
           pinHash,
           pinLast4: pin.slice(-4),
           planId: version.planId,
@@ -183,8 +184,39 @@ export class PinsService {
       expiresAt,
       count: issued.length,
       pins: issued,
-      warning: 'Copy these PINs now. Raw PINs are not stored and cannot be displayed again.',
+      warning: 'Copy these PINs now, or reveal them later from the list with Show PIN.',
     };
+  }
+
+  /**
+   * Return the raw PIN of a single E-PIN so the admin can copy it.
+   * Recorded in the audit log because it exposes a credential.
+   */
+  async reveal(epinId: string, actorId: string) {
+    if (!/^\d+$/.test(epinId)) throw notFound('PIN_NOT_FOUND', 'PIN does not exist');
+    // `pin` is select:false, so ask for it explicitly.
+    const epin = await this.epins
+      .createQueryBuilder('e')
+      .addSelect('e.pin')
+      .where('e.id = :id', { id: epinId })
+      .getOne();
+    if (!epin) throw notFound('PIN_NOT_FOUND', 'PIN does not exist');
+    if (!epin.pin) {
+      throw notFound(
+        'PIN_NOT_STORED',
+        'The full PIN is not stored for this E-PIN (it was issued before raw PINs were kept)',
+      );
+    }
+
+    await this.audit.record({
+      actorUserId: actorId,
+      action: 'EPIN_REVEALED',
+      entityType: 'EPIN',
+      entityId: epin.id,
+      metadata: { reference: epin.reference, status: epin.status },
+    });
+
+    return { id: epin.id, reference: epin.reference, pin: epin.pin };
   }
 
   async assign(dto: AssignPinDto, actorId: string) {

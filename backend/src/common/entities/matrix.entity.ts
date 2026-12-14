@@ -19,9 +19,21 @@ export class Epin {
   @Column({ type: 'varchar', length: 24, unique: true })
   reference!: string;
 
-  /** HMAC-SHA256 digest of the raw PIN. Raw PINs are never stored. */
+  /** HMAC-SHA256 digest of the raw PIN. Redemption always verifies against this. */
   @Column({ name: 'pin_hash', type: 'char', length: 64, unique: true })
   pinHash!: string;
+
+  /**
+   * Raw PIN, kept so a SUPER_ADMIN can reveal and copy it after issuance.
+   * NULL for PINs generated before this column existed — those can no longer
+   * be displayed.
+   *
+   * `select: false`: ordinary reads (list, redeem, assign) never load it; only
+   * the reveal endpoint asks for it explicitly, so the plaintext value cannot
+   * leak into an unrelated query result.
+   */
+  @Column({ type: 'varchar', length: 32, nullable: true, select: false })
+  pin!: string | null;
 
   @Column({ name: 'pin_last4', type: 'char', length: 4 })
   pinLast4!: string;

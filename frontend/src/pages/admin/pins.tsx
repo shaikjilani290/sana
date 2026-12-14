@@ -51,6 +51,8 @@ export function AdminPinsPage() {
   const [revokeTarget, setRevokeTarget] = useState<EpinRow | null>(null);
   const [revokeReason, setRevokeReason] = useState('');
   const [generated, setGenerated] = useState<{ pins: GeneratedPin[]; batch: string } | null>(null);
+  const [revealedPins, setRevealedPins] = useState<Record<string, string>>({});
+  const [revealingId, setRevealingId] = useState<string | null>(null);
   const [form, setForm] = useState({ planVersionId: '', quantity: '10', expiresAt: '', assignToUserId: '', note: '' });
   const [assignTo, setAssignTo] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -106,6 +108,27 @@ export function AdminPinsPage() {
     onError: (err) => toast.error(errorMessage(err)),
   });
 
+  /** Fetch the raw PIN so it can be displayed and copied from the list. */
+  const toggleReveal = async (row: EpinRow) => {
+    if (revealedPins[row.id]) {
+      setRevealedPins((prev) => {
+        const next = { ...prev };
+        delete next[row.id];
+        return next;
+      });
+      return;
+    }
+    setRevealingId(row.id);
+    try {
+      const { data } = await api.get<{ id: string; reference: string; pin: string }>(`/pins/${row.id}/reveal`);
+      setRevealedPins((prev) => ({ ...prev, [row.id]: data.pin }));
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setRevealingId(null);
+    }
+  };
+
   const revokeMutation = useMutation({
     mutationFn: async () => (await api.post('/pins/revoke', { epinId: revokeTarget?.id, reason: revokeReason })).data,
     onSuccess: () => {
@@ -122,12 +145,32 @@ export function AdminPinsPage() {
     {
       key: 'reference',
       header: 'PIN reference',
-      render: (row: EpinRow) => (
-        <div>
-          <p className="font-mono text-[12px] font-medium text-slate-800">{row.reference}</p>
-          <p className="text-[11px] text-slate-500">•••• {row.pinLast4}</p>
-        </div>
-      ),
+      render: (row: EpinRow) => {
+        const pin = revealedPins[row.id];
+        return (
+          <div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p className="font-mono text-[12px] font-medium text-slate-800">{row.reference}</p>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={revealingId === row.id}
+                onClick={() => void toggleReveal(row)}
+              >
+                {revealingId === row.id ? '…' : pin ? 'Hide' : 'Show PIN'}
+              </Button>
+            </div>
+            {pin ? (
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <p className="cursor-text select-all font-mono text-[12px] font-semibold text-slate-900">{pin}</p>
+                <CopyButton value={pin} label="Copy" />
+              </div>
+            ) : (
+              <p className="text-[11px] text-slate-500">•••• {row.pinLast4}</p>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: 'plan',
@@ -196,7 +239,7 @@ export function AdminPinsPage() {
     <div>
       <PageHeader
         title="E-PIN management"
-        description="Cryptographically secure activation PINs. Raw values are shown once at issuance."
+        description="Cryptographically secure activation PINs. Reveal and copy a PIN any time with Show PIN."
         actions={
           <>
             <a href="/api/v1/pins/export" className="btn-secondary" target="_blank" rel="noreferrer">
@@ -316,7 +359,7 @@ export function AdminPinsPage() {
       >
         <div className="mb-2 flex items-start gap-1.5 rounded border border-amber-200 bg-amber-50 px-2 py-1.5 text-[12px] text-amber-800">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>Copy these PINs now. Only a hash is stored, so the raw PIN cannot be shown again.</span>
+          <span>Copy these PINs now, or reveal them later from the list with Show PIN.</span>
         </div>
         <p className="mb-2 text-[11px] text-slate-500">Batch {generated?.batch}</p>
         <div className="max-h-72 overflow-y-auto rounded border border-slate-200">
@@ -332,7 +375,9 @@ export function AdminPinsPage() {
               {(generated?.pins ?? []).map((pin) => (
                 <tr key={pin.id}>
                   <td className="font-mono text-[11px]">{pin.reference}</td>
-                  <td className="font-mono text-[12px] font-medium">{pin.pin}</td>
+                  <td className="cursor-text select-all font-mono text-[12px] font-medium" title="Click to select this PIN">
+                    {pin.pin}
+                  </td>
                   <td className="text-right">
                     <CopyButton value={pin.pin} label="Copy" />
                   </td>

@@ -327,7 +327,7 @@ describe('Plans and immutable versions', () => {
 });
 
 describe('E-PIN activation and matrix placement', () => {
-  it('generates PINs and shows raw codes only once', async () => {
+  it('generates PINs and returns raw codes at issuance', async () => {
     const gen = await request(http)
       .post(`${API}/pins/generate`)
       .set(...auth(adminToken))
@@ -336,9 +336,10 @@ describe('E-PIN activation and matrix placement', () => {
     expect(gen.body.pins).toHaveLength(2);
     state.unassignedPin = gen.body.pins[0].pin;
     state.rawPin1 = gen.body.pins[1].pin;
+    state.generatedPinId = gen.body.pins[1].id;
   });
 
-  it('never stores or lists raw PINs', async () => {
+  it('never lists raw PINs', async () => {
     const list = await request(http)
       .get(`${API}/pins?page=1&limit=50`)
       .set(...auth(adminToken));
@@ -348,6 +349,23 @@ describe('E-PIN activation and matrix placement', () => {
       expect(row.pinHash).toBeUndefined();
       expect(row.pinLast4).toBeTruthy();
     }
+  });
+
+  it('reveals a raw PIN to a super admin', async () => {
+    const res = await request(http)
+      .get(`${API}/pins/${state.generatedPinId}/reveal`)
+      .set(...auth(adminToken));
+    expect(res.status).toBe(200);
+    expect(res.body.reference).toBeTruthy();
+    expect(res.body.pin).toBe(state.rawPin1);
+  });
+
+  it('does not let a member reveal raw PINs', async () => {
+    const res = await request(http)
+      .get(`${API}/pins/${state.generatedPinId}/reveal`)
+      .set(...auth(state.alice.token));
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe('FORBIDDEN');
   });
 
   it('refuses redemption of a PIN assigned to someone else', async () => {
