@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { AlertCircle, ArrowRight, CheckCircle2, Loader2 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { api, errorMessage } from '../lib/api';
-import { Button, FormField, PasswordInput, TextInput } from '../components/ui';
+import { Button, FormField, TextInput } from '../components/ui';
 
 function AuthFrame({ children, title, subtitle }: { children: React.ReactNode; title: string; subtitle: string }) {
   return (
@@ -18,7 +18,7 @@ function AuthFrame({ children, title, subtitle }: { children: React.ReactNode; t
           </span>
           <div>
             <p className="text-sm font-semibold text-slate-900">Sana EIC</p>
-            <p className="text-[11px] text-slate-500">Dynamic Membership management platform</p>
+            <p className="text-[11px] text-slate-500">Dynamic matrix management platform</p>
           </div>
         </div>
         <div className="card p-5">
@@ -26,7 +26,9 @@ function AuthFrame({ children, title, subtitle }: { children: React.ReactNode; t
           <p className="mt-0.5 text-[12px] text-slate-500">{subtitle}</p>
           <div className="mt-4">{children}</div>
         </div>
-        
+        <p className="mt-3 text-center text-[11px] text-slate-400">
+          Financial records are stored in MySQL. All amounts are in INR.
+        </p>
       </div>
     </div>
   );
@@ -74,7 +76,8 @@ export function LoginPage() {
           />
         </FormField>
         <FormField label="Password" error={errors.password?.message} required>
-          <PasswordInput
+          <TextInput
+            type="password"
             autoComplete="current-password"
             placeholder="••••••••"
             error={Boolean(errors.password)}
@@ -97,7 +100,11 @@ export function LoginPage() {
           Create an account
         </Link>
       </div>
-      
+      <div className="mt-3 rounded border border-slate-200 bg-slate-50 px-2.5 py-2 text-[11px] text-slate-500">
+        <p className="font-medium text-slate-600">Development credentials</p>
+        <p>Admin: admin@sana-eic.local / Admin@12345</p>
+        <p>Member: demo1@sana-eic.local / Member@12345</p>
+      </div>
     </AuthFrame>
   );
 }
@@ -231,10 +238,10 @@ export function RegisterPage() {
           </FormField>
         </div>
         <FormField label="Password" error={errors.password?.message} required hint="8+ characters with a letter and a number">
-          <PasswordInput autoComplete="new-password" error={Boolean(errors.password)} {...register('password')} />
+          <TextInput type="password" error={Boolean(errors.password)} {...register('password')} />
         </FormField>
         <FormField label="Confirm password" error={errors.confirmPassword?.message} required>
-          <PasswordInput autoComplete="new-password" error={Boolean(errors.confirmPassword)} {...register('confirmPassword')} />
+          <TextInput type="password" error={Boolean(errors.confirmPassword)} {...register('confirmPassword')} />
         </FormField>
         {serverError ? (
           <div className="flex items-start gap-1.5 rounded border border-red-200 bg-red-50 px-2 py-1.5 text-[12px] text-red-700">
