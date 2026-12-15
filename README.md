@@ -27,15 +27,18 @@ an immutable wallet ledger and manual withdrawals.
     the same transaction: level 1 of the plan version's level table goes to the new node's matrix parent —
     the sponsor in a sponsor-subtree placement, i.e. referral income — and levels 2..N to the upline, capped
     by the version's commission pool, with the plan price as the base amount. The payout is recorded as an
-    auto-verified sale `ACT-<PIN reference>` so settlement, refund reversal, reporting and the admin income
+    auto-verified sale `ACT-<PIN reference>` so refund reversal, reporting and the admin income
     pages keep working through one path. Nothing is paid when the member lands under the virtual system root
     (the sponsor holds no position in that version), when the version has no level table, or when the plan
     has no price — all checked before the first write, so activation itself never fails.
   - **Product/service sales.** A sale is created as `PENDING` and pays nothing. Verification walks the
     seller's placement ancestry and credits each level. Ineligible ancestors create a `SKIPPED` record;
     levels are never compressed or re-pressed. A refund writes compensating ledger entries.
-  - Income lands in the pending bucket and becomes withdrawable only after the settlement period, via
-    `POST /commissions/settle`.
+  - **No approval step.** Every commission — plan activation or verified sale — is credited straight to the
+    beneficiary's **available** balance in the same transaction, so it can be withdrawn right away. There is
+    no settlement period and no approval: the "Settlement period (days)" setting no longer exists, and
+    `POST /commissions/settle` remains only to flush commission rows that were still `PENDING` from before
+    this behaviour — one click releases all of them.
 - **Wallet ledger.** All balances are integer paise in `BIGINT`. Every change is an immutable ledger row
   with before/after balances and an idempotency key. Buckets: pending, available, held.
 - **Withdrawals.** Available → held on request. Approve, process, mark paid, reject (releases funds).

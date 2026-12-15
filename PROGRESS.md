@@ -21,15 +21,15 @@ Status legend:
 | E-PIN generate / reveal / revoke / redeem | VERIFIED | e2e raw reveal, single-use, double and parallel redemption |
 | Referrals | IMPLEMENTED BUT UNVERIFIED | Services and routes compile; not exercised by tests |
 | Sales verification | VERIFIED | e2e pending/verify/duplicate/refund |
-| Level income engine, skipped levels, reversals | VERIFIED | e2e amounts, skip reason, compensation, settle |
-| Plan-activation income (referral + level) | IMPLEMENTED | e2e asserts the `ACT-<pin>` sale, level 1 = sponsor and the exact wallet deltas; not executed locally (no reachable MySQL) |
+| Level income engine, skipped levels, reversals | VERIFIED | e2e amounts, skip reason, compensation, immediate availability |
+| Plan-activation income (referral + level) | IMPLEMENTED | e2e asserts the `ACT-<pin>` sale, level 1 = sponsor, exact available-balance deltas and that nothing is left pending; not executed locally (no reachable MySQL) |
 | Wallet ledger and idempotency | VERIFIED | e2e hold/release/paid and adjustments |
 | Withdrawals lifecycle | VERIFIED | e2e request, overdraft, reject, approve, process, paid |
 | Banking encryption and verification | VERIFIED (API) | e2e save + verify; reveal not exercised |
 | Admin and member dashboards | VERIFIED (API) | e2e and live admin dashboard |
 | Reports and CSV export | PARTIAL | Overview tested; other report types and CSV output not exercised |
 | Audit log | VERIFIED | e2e checks critical actions are recorded |
-| Settings | VERIFIED | e2e settlement period update |
+| Settings | VERIFIED | e2e settings update (PIN validity); income has no setting — it is always immediate |
 | Swagger | VERIFIED | `/api/docs` returned 200 |
 
 ## Frontend

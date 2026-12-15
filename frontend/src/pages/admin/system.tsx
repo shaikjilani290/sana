@@ -226,7 +226,6 @@ export function AdminAuditPage() {
 
 interface SystemSettings {
   platformName: string;
-  settlementPeriodDays: number;
   realMoneyPayoutsEnabled: boolean;
   pinDefaultValidityDays: number;
   supportEmail: string;
@@ -272,26 +271,19 @@ export function AdminSettingsPage() {
                 <FormField label="Support email">
                   <TextInput value={form.supportEmail} onChange={(event) => setForm({ ...form, supportEmail: event.target.value })} />
                 </FormField>
-                <div className="grid grid-cols-2 gap-3">
-                  <FormField label="Settlement period (days)" hint="Pending commission becomes withdrawable after this period">
-                    <TextInput
-                      type="number"
-                      min={0}
-                      max={90}
-                      value={form.settlementPeriodDays}
-                      onChange={(event) => setForm({ ...form, settlementPeriodDays: Number(event.target.value) })}
-                    />
-                  </FormField>
-                  <FormField label="PIN validity (days)">
-                    <TextInput
-                      type="number"
-                      min={1}
-                      max={3650}
-                      value={form.pinDefaultValidityDays}
-                      onChange={(event) => setForm({ ...form, pinDefaultValidityDays: Number(event.target.value) })}
-                    />
-                  </FormField>
-                </div>
+                <p className="rounded border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] text-slate-500">
+                  Income (referral and level) is credited to the member&apos;s available balance immediately — there is no
+                  settlement period and no approval step.
+                </p>
+                <FormField label="PIN validity (days)">
+                  <TextInput
+                    type="number"
+                    min={1}
+                    max={3650}
+                    value={form.pinDefaultValidityDays}
+                    onChange={(event) => setForm({ ...form, pinDefaultValidityDays: Number(event.target.value) })}
+                  />
+                </FormField>
                 <label className="flex items-start gap-2 rounded border border-amber-200 bg-amber-50 px-2 py-1.5 text-[12px] text-amber-800">
                   <input
                     type="checkbox"

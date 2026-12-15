@@ -138,11 +138,13 @@ beforeAll(async () => {
     .send({ identifier: 'admin@e2e.local', password: 'Admin@12345' });
   adminToken = login.body.accessToken;
 
-  // Settlement period 0 so commissions can be settled immediately.
-  await request(http)
+  // Settings write path is exercised here; income itself has no setting —
+  // every commission is credited straight to the available balance.
+  const settingsPatch = await request(http)
     .patch(`${API}/settings`)
     .set(...auth(adminToken))
-    .send({ settlementPeriodDays: 0 });
+    .send({ pinDefaultValidityDays: 365 });
+  expect(settingsPatch.status).toBe(200);
 });
 
 afterAll(async () => {
@@ -559,7 +561,7 @@ describe('E-PIN activation and matrix placement', () => {
     const walletsBefore: Record<string, string> = {};
     for (const member of [state.alice, state.bob, state.carol]) {
       const wallet = await request(http).get(`${API}/wallet/balance`).set(...auth(member.token));
-      walletsBefore[member.user.id] = wallet.body.pendingBalancePaise;
+      walletsBefore[member.user.id] = wallet.body.availableBalancePaise;
     }
 
     const gen = await request(http)
@@ -593,9 +595,9 @@ describe('E-PIN activation and matrix placement', () => {
       state.alice.user.id,
     ]);
     expect(commissions.map((c) => c.amountPaise)).toEqual(['1000', '500', '250']);
-    expect(commissions.every((c) => c.status === CommissionStatus.PENDING)).toBe(true);
+    expect(commissions.every((c) => c.status === CommissionStatus.AVAILABLE)).toBe(true);
 
-    // Each beneficiary's pending balance grew by exactly the credited amount.
+    // Each beneficiary's available balance grew by exactly the credited amount.
     const expected: Record<string, bigint> = {
       [state.carol.user.id]: 1000n,
       [state.bob.user.id]: 500n,
@@ -603,7 +605,7 @@ describe('E-PIN activation and matrix placement', () => {
     };
     for (const member of [state.alice, state.bob, state.carol]) {
       const wallet = await request(http).get(`${API}/wallet/balance`).set(...auth(member.token));
-      const delta = BigInt(wallet.body.pendingBalancePaise) - BigInt(walletsBefore[member.user.id]);
+      const delta = BigInt(wallet.body.availableBalancePaise) - BigInt(walletsBefore[member.user.id]);
       expect(delta).toBe(expected[member.user.id]);
     }
   });
@@ -642,6 +644,8 @@ describe('Verified sales and level income', () => {
     const level1 = verify.body.distribution.rows.find((r: any) => r.level === 1);
     expect(level1.beneficiaryUserId).toBe(state.bob.user.id);
     expect(level1.amountPaise).toBe('1000');
+    // Income is available straight away: no pending hold, no settle step.
+    expect(verify.body.distribution.rows.every((r: any) => r.status === 'AVAILABLE')).toBe(true);
   });
 
   it('does not duplicate commissions when verify is called twice', async () => {
@@ -682,7 +686,7 @@ describe('Verified sales and level income', () => {
     expect(level1.status).toBe('SKIPPED');
     expect(level1.reason).toContain('SUSPENDED');
     expect(level1.amountPaise).toBe('1000');
-    expect(level2.status).toBe('PENDING');
+    expect(level2.status).toBe('AVAILABLE');
     expect(level2.beneficiaryUserId).toBe(state.alice.user.id);
   });
 
@@ -699,15 +703,16 @@ describe('Verified sales and level income', () => {
     const aliceWallet = await request(http)
       .get(`${API}/wallet/balance`)
       .set(...auth(state.alice.token));
-    // Alice's pending balance is exactly every commission still pending for
-    // her: the second sale's level-2 credit plus the activation income her
+    // Alice's available balance is exactly every commission still available
+    // for her: the second sale's level-2 credit plus the activation income her
     // downline paid her (the first sale's credits were reversed above).
-    const alicePendingRows = await db.getRepository(Commission).find({
-      where: { beneficiaryUserId: state.alice.user.id, status: CommissionStatus.PENDING },
+    const aliceAvailableRows = await db.getRepository(Commission).find({
+      where: { beneficiaryUserId: state.alice.user.id, status: CommissionStatus.AVAILABLE },
     });
-    expect(alicePendingRows.length).toBeGreaterThan(0);
-    const expectedPending = alicePendingRows.reduce((sum, row) => sum + BigInt(row.amountPaise), 0n);
-    expect(aliceWallet.body.pendingBalancePaise).toBe(expectedPending.toString());
+    expect(aliceAvailableRows.length).toBeGreaterThan(0);
+    const expectedAvailable = aliceAvailableRows.reduce((sum, row) => sum + BigInt(row.amountPaise), 0n);
+    expect(aliceWallet.body.availableBalancePaise).toBe(expectedAvailable.toString());
+    expect(aliceWallet.body.pendingBalancePaise).toBe('0');
 
     const sale1Rows = await db.getRepository(Commission).find({
       where: { saleId: state.sale1, beneficiaryUserId: state.alice.user.id },
@@ -722,19 +727,31 @@ describe('Verified sales and level income', () => {
     expect(second.status).toBe(409);
   });
 
-  it('settles pending commissions into the available balance', async () => {
+  it('pays income immediately, with nothing left for the settle step', async () => {
     const suspendUndo = await request(http)
       .patch(`${API}/members/${state.bob.user.id}/status`)
       .set(...auth(adminToken))
       .send({ status: 'ACTIVE' });
     expect(suspendUndo.status).toBe(200);
 
+    // Income is never parked in the pending bucket any more.
+    const pending = await request(http)
+      .get(`${API}/commissions?status=PENDING&page=1&limit=50`)
+      .set(...auth(adminToken));
+    expect(pending.status).toBe(200);
+    expect(pending.body.data).toHaveLength(0);
+
+    // The settle endpoint remains for legacy pending rows and is a no-op now.
     const settle = await request(http)
       .post(`${API}/commissions/settle`)
       .set(...auth(adminToken));
     expect(settle.status).toBe(200);
+    expect(settle.body.settled).toBe(0);
+
+    // Alice's income is already withdrawable without any approval.
     const wallet = await request(http).get(`${API}/wallet/balance`).set(...auth(state.alice.token));
     expect(BigInt(wallet.body.availableBalancePaise)).toBeGreaterThanOrEqual(500n);
+    expect(wallet.body.pendingBalancePaise).toBe('0');
   });
 });
 

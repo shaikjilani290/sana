@@ -384,7 +384,6 @@ export class DashboardService {
         createdAt: t.createdAt,
       })),
       referralLink: `${env.publicAppUrl}/register?ref=${user.referralCode}`,
-      settlementPeriodDays: settings.settlementPeriodDays,
       needsActivation: user.status === UserStatus.INACTIVE,
       isSeedData: Boolean(user.isSeedData),
     };

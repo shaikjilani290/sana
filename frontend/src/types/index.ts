@@ -380,7 +380,6 @@ export interface MemberDashboard {
     createdAt: string;
   }[];
   referralLink: string;
-  settlementPeriodDays: number;
   needsActivation: boolean;
   isSeedData: boolean;
 }

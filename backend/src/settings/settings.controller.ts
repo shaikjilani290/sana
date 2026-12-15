@@ -13,12 +13,6 @@ class UpdateSettingsDto {
   platformName?: string;
 
   @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(90)
-  settlementPeriodDays?: number;
-
-  @IsOptional()
   @IsBoolean()
   realMoneyPayoutsEnabled?: boolean;
 
@@ -49,7 +43,6 @@ export class SettingsController {
     return {
       platformName: settings.platformName,
       supportEmail: settings.supportEmail,
-      settlementPeriodDays: settings.settlementPeriodDays,
     };
   }
 

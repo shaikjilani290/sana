@@ -268,7 +268,7 @@ export function AdminSalesPage() {
               Verify <strong>{verifyTarget?.invoiceReference}</strong> for {money(verifyTarget?.eligibleNetAmountPaise)}?
             </p>
             <p className="text-[12px] text-slate-500">
-              Level income will be calculated from the seller's placement ancestry and credited to pending balances.
+              Level income will be calculated from the seller's placement ancestry and credited to the member's available balance immediately.
             </p>
           </div>
         }
@@ -438,7 +438,7 @@ export function AdminCommissionsPage() {
       <ConfirmDialog
         open={settleOpen}
         title="Settle pending commissions"
-        message="Pending commissions whose settlement period has elapsed move to the available balance. Each move writes two ledger entries."
+        message="Only commissions still in the pending state (created before income started paying immediately) move to the available balance. New income is already available."
         confirmLabel="Settle now"
         loading={settleMutation.isPending}
         onClose={() => setSettleOpen(false)}

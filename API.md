@@ -93,7 +93,7 @@ Roles: `SUPER_ADMIN` (admin console) and `MEMBER`.
 | GET | `/commissions/my-income` | Member |
 | GET | `/commissions/my-summary` | Member |
 | GET | `/commissions/summary/:userId` | Admin |
-| POST | `/commissions/settle` | Admin. Pending → available when due |
+| POST | `/commissions/settle` | Admin. Legacy pending → available (new income is already available) |
 
 Plan activation (`POST /pins/redeem`) pays income without any extra call: it runs the same commission
 engine against the plan version's level table (base = plan price) and records the payout as an
@@ -147,7 +147,7 @@ auto-verified sale with invoice reference `ACT-<PIN reference>`. Those rows appe
 | GET | `/reports/export` | Admin CSV |
 | GET | `/settings/public` | Public subset |
 | GET | `/settings` | Admin |
-| PATCH | `/settings` | Admin. Settlement days, platform name, flags |
+| PATCH | `/settings` | Admin. Platform name, PIN validity, feature flags |
 | GET | `/audit-logs` | Admin |
 
 ## Common error codes

@@ -7,7 +7,6 @@ import { ChargeType } from '../common/enums';
 import { toPaise } from '../common/money';
 
 export const SYSTEM_SETTING_KEYS = {
-  SETTLEMENT_PERIOD_DAYS: 'settlement_period_days',
   REAL_MONEY_PAYOUTS_ENABLED: 'real_money_payouts_enabled',
   PLATFORM_NAME: 'platform_name',
   PIN_DEFAULT_VALIDITY_DAYS: 'pin_default_validity_days',
@@ -16,7 +15,6 @@ export const SYSTEM_SETTING_KEYS = {
 
 export interface SystemSettingsView {
   platformName: string;
-  settlementPeriodDays: number;
   realMoneyPayoutsEnabled: boolean;
   pinDefaultValidityDays: number;
   supportEmail: string;
@@ -47,17 +45,14 @@ export class SettingsService {
   }
 
   async getSystemSettings(): Promise<SystemSettingsView> {
-    const [platformName, settlementPeriodDays, realMoneyPayoutsEnabled, pinDefaultValidityDays, supportEmail] =
-      await Promise.all([
-        this.get<string>(SYSTEM_SETTING_KEYS.PLATFORM_NAME, env.appName),
-        this.get<number>(SYSTEM_SETTING_KEYS.SETTLEMENT_PERIOD_DAYS, 7),
-        this.get<boolean>(SYSTEM_SETTING_KEYS.REAL_MONEY_PAYOUTS_ENABLED, env.realMoneyPayoutsEnabled),
-        this.get<number>(SYSTEM_SETTING_KEYS.PIN_DEFAULT_VALIDITY_DAYS, 365),
-        this.get<string>(SYSTEM_SETTING_KEYS.SUPPORT_EMAIL, 'support@sana-eic.local'),
-      ]);
+    const [platformName, realMoneyPayoutsEnabled, pinDefaultValidityDays, supportEmail] = await Promise.all([
+      this.get<string>(SYSTEM_SETTING_KEYS.PLATFORM_NAME, env.appName),
+      this.get<boolean>(SYSTEM_SETTING_KEYS.REAL_MONEY_PAYOUTS_ENABLED, env.realMoneyPayoutsEnabled),
+      this.get<number>(SYSTEM_SETTING_KEYS.PIN_DEFAULT_VALIDITY_DAYS, 365),
+      this.get<string>(SYSTEM_SETTING_KEYS.SUPPORT_EMAIL, 'support@sana-eic.local'),
+    ]);
     return {
       platformName,
-      settlementPeriodDays: Number(settlementPeriodDays),
       realMoneyPayoutsEnabled: Boolean(realMoneyPayoutsEnabled),
       pinDefaultValidityDays: Number(pinDefaultValidityDays),
       supportEmail,
@@ -67,13 +62,6 @@ export class SettingsService {
   async updateSystemSettings(input: Partial<SystemSettingsView>): Promise<SystemSettingsView> {
     if (input.platformName !== undefined) {
       await this.set(SYSTEM_SETTING_KEYS.PLATFORM_NAME, input.platformName, 'Platform display name');
-    }
-    if (input.settlementPeriodDays !== undefined) {
-      await this.set(
-        SYSTEM_SETTING_KEYS.SETTLEMENT_PERIOD_DAYS,
-        input.settlementPeriodDays,
-        'Days before pending commission becomes withdrawable',
-      );
     }
     if (input.realMoneyPayoutsEnabled !== undefined) {
       await this.set(
@@ -93,12 +81,6 @@ export class SettingsService {
       await this.set(SYSTEM_SETTING_KEYS.SUPPORT_EMAIL, input.supportEmail, 'Support email');
     }
     return this.getSystemSettings();
-  }
-
-  async settlementPeriodDays(): Promise<number> {
-    const value = await this.get<number>(SYSTEM_SETTING_KEYS.SETTLEMENT_PERIOD_DAYS, 7);
-    const days = Number(value);
-    return Number.isFinite(days) && days >= 0 ? days : 7;
   }
 
   async saveWithdrawalSettings(row: WithdrawalSetting): Promise<WithdrawalSetting> {

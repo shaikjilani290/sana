@@ -69,7 +69,7 @@ export function MemberDashboardPage() {
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <StatCard label="Available balance" value={money(data.wallet.availableBalancePaise)} tone="success" icon={<Wallet className="h-4 w-4" />} />
-        <StatCard label="Pending earnings" value={money(data.earnings.pendingPaise)} hint={`${data.settlementPeriodDays} day settlement`} tone="warning" />
+        <StatCard label="Pending earnings" value={money(data.earnings.pendingPaise)} hint="Income is paid immediately" tone="warning" />
         <StatCard label="Total earnings" value={money(data.earnings.lifetimePaise)} hint="Commission credited" />
         <StatCard label="Total withdrawals" value={money(data.wallet.totalWithdrawnPaise)} />
         <StatCard label="Direct referrals" value={data.directReferrals} icon={<Users className="h-4 w-4" />} />
@@ -190,7 +190,7 @@ export function MemberDashboardPage() {
           <div className="card-body space-y-1 text-[12px] text-slate-600">
             <p>• Level income comes from verified sales in your plan version, and is paid automatically when a member activates a plan.</p>
             <p>• Registration by itself never creates income.</p>
-            <p>• Commissions become withdrawable after the {data.settlementPeriodDays}-day settlement period.</p>
+            <p>• Income is credited to your available balance immediately — no approval, no waiting period.</p>
             <Button size="sm" className="mt-2" onClick={() => void refetch()}>
               Refresh data
             </Button>

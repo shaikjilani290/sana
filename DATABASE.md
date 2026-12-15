@@ -28,7 +28,7 @@ MySQL 8, schema created by one migration: `backend/src/database/migrations/17350
 | `withdrawal_settings` | Single policy row (limits, fees, allowed days, flags). |
 | `withdrawal_requests` | Withdrawal lifecycle with bank snapshot and payout data. |
 | `withdrawal_status_history` | Status transition log. |
-| `system_settings` | Settlement period, platform name, PIN validity, feature flags (JSON values). |
+| `system_settings` | Platform name, PIN validity, support email, feature flags (JSON values). |
 | `audit_logs` | Actor, action, entity, metadata, IP, user agent. |
 
 ## Money rules

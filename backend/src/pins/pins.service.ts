@@ -425,8 +425,9 @@ export class PinsService {
 
       // Level income for this activation: level 1 goes to the matrix parent
       // (the sponsor in a sponsor-subtree placement, i.e. referral income),
-      // levels 2..N to the upline. Modelled as an auto-verified sale so
-      // settlement and reversal work unchanged.
+      // levels 2..N to the upline. Modelled as an auto-verified sale and paid
+      // straight into the available balance, so refund reversal, reporting and
+      // the admin income pages work unchanged.
       const income = await this.engine.distributeForActivation(manager, {
         planVersionId: version.id,
         planId: epin.planId,

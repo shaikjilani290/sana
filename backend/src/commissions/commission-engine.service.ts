@@ -24,7 +24,6 @@ import {
 import { applyBasisPoints, percentToBasisPoints, toPaise } from '../common/money';
 import { badRequest, conflict, notFound } from '../common/api-error';
 import { WalletService } from '../wallet/wallet.service';
-import { SettingsService } from '../settings/settings.service';
 
 export interface DistributionResult {
   processed: number;
@@ -45,10 +44,7 @@ export interface DistributionResult {
 export class CommissionEngineService {
   private readonly logger = new Logger(CommissionEngineService.name);
 
-  constructor(
-    private readonly wallet: WalletService,
-    private readonly settings: SettingsService,
-  ) {}
+  constructor(private readonly wallet: WalletService) {}
 
   /**
    * Calculates level income for one verified sale by walking the placement
@@ -97,8 +93,10 @@ export class CommissionEngineService {
     const pool = toPaise(sale.maxCommissionPoolPaise);
     if (eligible <= 0n) throw badRequest('INVALID_ELIGIBLE_AMOUNT', 'Eligible sale amount must be positive');
 
-    const settlementDays = await this.settings.settlementPeriodDays();
-    const availableAt = new Date(Date.now() + settlementDays * 86400 * 1000);
+    // Income is paid straight into the available balance: no settlement
+    // period and no approval step. `settleEligible` only ever touches rows
+    // that were still pending when this behaviour was introduced.
+    const now = new Date();
 
     let distributed = 0n;
     let level = 0;
@@ -161,9 +159,10 @@ export class CommissionEngineService {
         rateBasis: version.commissionMode,
         rateValue,
         amountPaise: amount.toString(),
-        status: reason ? CommissionStatus.SKIPPED : CommissionStatus.PENDING,
+        status: reason ? CommissionStatus.SKIPPED : CommissionStatus.AVAILABLE,
         skippedReason: reason,
-        availableAt: reason ? null : availableAt,
+        availableAt: reason ? null : now,
+        settledAt: reason ? null : now,
       });
 
       if (reason) {
@@ -178,13 +177,15 @@ export class CommissionEngineService {
         });
       } else {
         await manager.save(commission);
+        // Credited straight to the available balance, so it can be withdrawn
+        // right away — there is no pending hold and no approval step.
         await this.wallet.applyEntry(manager, {
           userId: beneficiary!.id,
-          bucket: WalletBucket.PENDING,
+          bucket: WalletBucket.AVAILABLE,
           direction: WalletDirection.CREDIT,
           amount,
-          type: WalletTransactionType.COMMISSION_PENDING,
-          description: `Level ${level} commission on invoice ${sale.invoiceReference}`,
+          type: WalletTransactionType.COMMISSION_RELEASE,
+          description: `Level ${level} commission on invoice ${sale.invoiceReference} (available immediately)`,
           relatedEntityType: 'COMMISSION',
           relatedEntityId: commission.id,
           idempotencyKey: `commission:sale:${sale.id}:user:${beneficiary!.id}:level:${level}`,
@@ -198,7 +199,7 @@ export class CommissionEngineService {
           beneficiaryUserId: parent.userId,
           beneficiaryMemberCode: beneficiary!.memberCode,
           amountPaise: amount.toString(),
-          status: CommissionStatus.PENDING,
+          status: CommissionStatus.AVAILABLE,
           reason: null,
         });
         // Skip saving again; applyEntry already persisted the commission.
@@ -232,8 +233,9 @@ export class CommissionEngineService {
    * the version's commission pool. The base amount is the plan price.
    *
    * The distribution is recorded as an auto-verified sale (`ACT-<pin ref>`)
-   * so settlement, refund reversal, reporting and the admin income pages keep
-   * working through one code path instead of a second income engine.
+   * and paid straight into the beneficiary's available balance, so refund
+   * reversal, reporting and the admin income pages keep working through one
+   * code path instead of a second income engine.
    *
    * Returns `null` when there is nothing to pay (no level table, no price, or
    * the member sits directly under the virtual root). Every precondition is
@@ -421,11 +423,11 @@ export class CommissionEngineService {
     settled: number;
     totalPaise: string;
   }> {
-    const now = new Date();
+    // Nothing is held back any more: this only clears commission rows that
+    // are still `PENDING` (created before income started paying immediately).
     const rows = await manager
       .createQueryBuilder(Commission, 'c')
       .where('c.status = :status', { status: CommissionStatus.PENDING })
-      .andWhere('c.availableAt IS NOT NULL AND c.availableAt <= :now', { now })
       .orderBy('c.availableAt', 'ASC')
       .limit(200)
       .getMany();

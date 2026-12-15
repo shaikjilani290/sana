@@ -97,7 +97,7 @@ async function main(): Promise<void> {
     audit,
     matrix,
   );
-  const engine = new CommissionEngineService(wallet, settings);
+  const engine = new CommissionEngineService(wallet);
   const pins = new PinsService(
     ds.getRepository(Epin),
     ds.getRepository(EpinAssignment),
@@ -155,7 +155,6 @@ async function main(): Promise<void> {
   // --- Platform settings -----------------------------------------------------
   await settings.updateSystemSettings({
     platformName: 'Sana EIC',
-    settlementPeriodDays: 0,
     realMoneyPayoutsEnabled: false,
     pinDefaultValidityDays: 365,
     supportEmail: 'support@sana-eic.local',
