@@ -51,6 +51,18 @@ export function MemberWithdrawPage() {
     queryFn: async () => (await api.get<WithdrawalSettings>('/withdrawals/settings')).data,
   });
 
+  const summaryQuery = useQuery({
+    queryKey: ['my-withdrawal-summary'],
+    queryFn: async () =>
+      (
+        await api.get<{
+          directReferrals: number;
+          minDirectReferrals: number;
+          withdrawalEligible: boolean;
+        }>('/withdrawals/my-summary')
+      ).data,
+  });
+
   const bankQuery = useQuery({
     queryKey: ['bank-account'],
     queryFn: async () =>
@@ -102,6 +114,9 @@ export function MemberWithdrawPage() {
   const available = walletQuery.data?.availableBalancePaise ?? '0';
   const amountPaise = rupeesToPaise(amount);
   const bank = bankQuery.data?.data;
+  const minDirectReferrals = summaryQuery.data?.minDirectReferrals ?? 3;
+  const directReferrals = summaryQuery.data?.directReferrals ?? 0;
+  const referralEligible = summaryQuery.data?.withdrawalEligible ?? true;
 
   return (
     <div>
@@ -129,6 +144,16 @@ export function MemberWithdrawPage() {
             {settings && !settings.withdrawalsEnabled ? (
               <div className="flex items-start gap-1.5 rounded border border-amber-200 bg-amber-50 px-2 py-1.5 text-[12px] text-amber-800">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Withdrawals are currently disabled by the administrator.
+              </div>
+            ) : null}
+
+            {!referralEligible ? (
+              <div className="flex items-start gap-1.5 rounded border border-amber-200 bg-amber-50 px-2 py-1.5 text-[12px] text-amber-800">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>
+                  Withdrawals unlock after {minDirectReferrals} direct referrals. You have {directReferrals} of{' '}
+                  {minDirectReferrals}.
+                </span>
               </div>
             ) : null}
 
@@ -162,7 +187,7 @@ export function MemberWithdrawPage() {
             <div className="flex items-center gap-2">
               <Button
                 variant="primary"
-                disabled={!settings?.withdrawalsEnabled || amountPaise <= 0}
+                disabled={!settings?.withdrawalsEnabled || !referralEligible || amountPaise <= 0}
                 onClick={() => { setError(null); setConfirmOpen(true); }}
               >
                 <Banknote className="h-3.5 w-3.5" /> Request withdrawal
@@ -257,9 +282,13 @@ export function MemberWithdrawalHistoryPage() {
     queryKey: ['my-withdrawal-summary'],
     queryFn: async () =>
       (
-        await api.get<{ byStatus: Record<string, { count: number; netPaise: string }>; settings: WithdrawalSettings }>(
-          '/withdrawals/my-summary',
-        )
+        await api.get<{
+          byStatus: Record<string, { count: number; netPaise: string }>;
+          settings: WithdrawalSettings;
+          directReferrals: number;
+          minDirectReferrals: number;
+          withdrawalEligible: boolean;
+        }>('/withdrawals/my-summary')
       ).data,
   });
 

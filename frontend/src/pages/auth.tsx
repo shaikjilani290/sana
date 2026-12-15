@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { AlertCircle, ArrowRight, CheckCircle2, Loader2 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { api, errorMessage } from '../lib/api';
-import { Button, FormField, TextInput } from '../components/ui';
+import { Button, FormField, PasswordInput, TextInput } from '../components/ui';
 
 function AuthFrame({ children, title, subtitle }: { children: React.ReactNode; title: string; subtitle: string }) {
   return (
@@ -74,8 +74,7 @@ export function LoginPage() {
           />
         </FormField>
         <FormField label="Password" error={errors.password?.message} required>
-          <TextInput
-            type="password"
+          <PasswordInput
             autoComplete="current-password"
             placeholder="••••••••"
             error={Boolean(errors.password)}
@@ -232,10 +231,10 @@ export function RegisterPage() {
           </FormField>
         </div>
         <FormField label="Password" error={errors.password?.message} required hint="8+ characters with a letter and a number">
-          <TextInput type="password" error={Boolean(errors.password)} {...register('password')} />
+          <PasswordInput autoComplete="new-password" error={Boolean(errors.password)} {...register('password')} />
         </FormField>
         <FormField label="Confirm password" error={errors.confirmPassword?.message} required>
-          <TextInput type="password" error={Boolean(errors.confirmPassword)} {...register('confirmPassword')} />
+          <PasswordInput autoComplete="new-password" error={Boolean(errors.confirmPassword)} {...register('confirmPassword')} />
         </FormField>
         {serverError ? (
           <div className="flex items-start gap-1.5 rounded border border-red-200 bg-red-50 px-2 py-1.5 text-[12px] text-red-700">

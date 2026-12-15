@@ -33,7 +33,7 @@ import { MatrixService } from '../matrix/matrix.service';
 import { PlansService } from '../plans/plans.service';
 import { PinsService } from '../pins/pins.service';
 import { SalesService } from '../sales/sales.service';
-import { WithdrawalsService } from '../withdrawals/withdrawals.service';
+import { WithdrawalsService, MIN_DIRECT_REFERRALS } from '../withdrawals/withdrawals.service';
 import { CommissionEngineService } from '../commissions/commission-engine.service';
 import { AuthService } from '../auth/auth.service';
 
@@ -383,8 +383,23 @@ async function main(): Promise<void> {
 
   // --- Withdrawals -----------------------------------------------------------
   const walletRows = await ds.getRepository(Wallet).find();
+  const referralCounts = await ds
+    .getRepository(User)
+    .createQueryBuilder('u')
+    .select('u.sponsorId', 'sponsorId')
+    .addSelect('COUNT(*)', 'count')
+    .where('u.sponsorId IS NOT NULL')
+    .groupBy('u.sponsorId')
+    .getRawMany<{ sponsorId: string; count: string }>();
   const funded = walletRows
     .filter((row) => BigInt(row.availableBalancePaise) >= 10000n)
+    // Withdrawals require MIN_DIRECT_REFERRALS direct referrals; only request
+    // from members who meet that rule so the fixtures stay valid.
+    .filter(
+      (row) =>
+        Number(referralCounts.find((c) => c.sponsorId === row.userId)?.count ?? 0) >=
+        MIN_DIRECT_REFERRALS,
+    )
     .slice(0, 3);
   for (const row of funded) {
     await withdrawals.request(

@@ -44,6 +44,7 @@ import { MemberIncomePage, MemberWalletPage } from './pages/member/income';
 import { MemberWithdrawPage, MemberWithdrawalHistoryPage } from './pages/member/withdraw';
 import { MemberBankPage, MemberPasswordPage, MemberProfilePage } from './pages/member/account';
 import { LoadingSkeleton } from './components/ui';
+import { InstallAppPrompt } from './components/InstallAppPrompt';
 
 const iconClass = 'h-3.5 w-3.5';
 
@@ -219,27 +220,30 @@ function HomeRedirect() {
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
-      <Route
-        path="/admin/*"
-        element={
-          <RequireAuth role="SUPER_ADMIN">
-            <AdminLayout />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/app/*"
-        element={
-          <RequireAuth role="MEMBER">
-            <MemberLayout />
-          </RequireAuth>
-        }
-      />
-      <Route path="/" element={<HomeRedirect />} />
-      <Route path="*" element={<HomeRedirect />} />
-    </Routes>
+    <>
+      <InstallAppPrompt />
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route
+          path="/admin/*"
+          element={
+            <RequireAuth role="SUPER_ADMIN">
+              <AdminLayout />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/app/*"
+          element={
+            <RequireAuth role="MEMBER">
+              <MemberLayout />
+            </RequireAuth>
+          }
+        />
+        <Route path="/" element={<HomeRedirect />} />
+        <Route path="*" element={<HomeRedirect />} />
+      </Routes>
+    </>
   );
 }

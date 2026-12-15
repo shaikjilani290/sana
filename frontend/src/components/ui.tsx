@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { AlertCircle, Check, ChevronLeft, ChevronRight, Copy, Loader2, Search, X } from 'lucide-react';
+import { AlertCircle, Check, ChevronLeft, ChevronRight, Copy, Eye, EyeOff, Loader2, Search, X } from 'lucide-react';
 import { money, titleCase } from '../lib/format';
 
 /* ------------------------------------------------------------------ Button */
@@ -433,6 +433,36 @@ export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLIn
     return <input ref={ref} className={`input ${error ? 'input-error' : ''} ${className}`} {...rest} />;
   },
 );
+
+/**
+ * Password input with a show/hide (eye) toggle. Drop-in replacement for
+ * TextInput on any `type="password"` field.
+ */
+export const PasswordInput = forwardRef<
+  HTMLInputElement,
+  Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { error?: boolean }
+>(function PasswordInput({ error, className = '', ...rest }, ref) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="relative">
+      <input
+        ref={ref}
+        type={visible ? 'text' : 'password'}
+        className={`input pr-9 ${error ? 'input-error' : ''} ${className}`}
+        {...rest}
+      />
+      <button
+        type="button"
+        onClick={() => setVisible((value) => !value)}
+        className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+        aria-label={visible ? 'Hide password' : 'Show password'}
+        tabIndex={-1}
+      >
+        {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+      </button>
+    </div>
+  );
+});
 
 export const SelectField = forwardRef<
   HTMLSelectElement,

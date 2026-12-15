@@ -790,6 +790,24 @@ describe('Wallet and withdrawals', () => {
       });
     expect(adjust.status).toBe(201);
     expect(BigInt(adjust.body.wallet.availableBalancePaise)).toBe(state.carolAvailableBase + 50000n);
+
+    // Withdrawals require 3 direct referrals. Carol starts with none.
+    const blocked = await request(http)
+      .post(`${API}/withdrawals`)
+      .set(...auth(state.carol.token))
+      .send({ amountPaise: 10000 });
+    expect(blocked.status).toBe(400);
+    expect(blocked.body.error).toBe('MIN_DIRECT_REFERRALS');
+
+    for (let i = 0; i < 3; i++) {
+      const referral = await register({
+        fullName: `Carol Referral ${i + 1}`,
+        email: `carol-ref-${i + 1}@e2e.local`,
+        mobile: `90000001${String(1 + i).padStart(2, '0')}`,
+        sponsorCode: state.carol.user.referralCode,
+      });
+      expect(referral.status).toBe(201);
+    }
   });
 
   it('requires a verified bank account', async () => {

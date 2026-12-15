@@ -37,6 +37,9 @@ export interface ChargeBreakdown {
   netAmountPaise: string;
 }
 
+/** A member needs this many direct referrals before withdrawals are eligible. */
+export const MIN_DIRECT_REFERRALS = 3;
+
 @Injectable()
 export class WithdrawalsService {
   constructor(
@@ -169,6 +172,14 @@ export class WithdrawalsService {
     }
     if (amount > max) {
       throw badRequest('ABOVE_MAXIMUM', `Maximum withdrawal is ₹${(Number(max) / 100).toFixed(2)}`);
+    }
+
+    const directReferrals = await this.users.count({ where: { sponsorId: userId } });
+    if (directReferrals < MIN_DIRECT_REFERRALS) {
+      throw badRequest(
+        'MIN_DIRECT_REFERRALS',
+        `At least ${MIN_DIRECT_REFERRALS} direct referrals are required to request a withdrawal. You currently have ${directReferrals}.`,
+      );
     }
 
     const breakdown = await this.computeBreakdown(dto.amountPaise);
@@ -320,7 +331,14 @@ export class WithdrawalsService {
       .getRawMany<{ status: string; count: string; net: string }>();
     const byStatus: Record<string, { count: number; netPaise: string }> = {};
     for (const row of rows) byStatus[row.status] = { count: Number(row.count), netPaise: row.net };
-    return { byStatus, settings: await this.getSettings() };
+    const directReferrals = await this.users.count({ where: { sponsorId: userId } });
+    return {
+      byStatus,
+      settings: await this.getSettings(),
+      directReferrals,
+      minDirectReferrals: MIN_DIRECT_REFERRALS,
+      withdrawalEligible: directReferrals >= MIN_DIRECT_REFERRALS,
+    };
   }
 
   async adminList(query: WithdrawalQueryDto) {
