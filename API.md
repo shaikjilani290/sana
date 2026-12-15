@@ -95,6 +95,11 @@ Roles: `SUPER_ADMIN` (admin console) and `MEMBER`.
 | GET | `/commissions/summary/:userId` | Admin |
 | POST | `/commissions/settle` | Admin. Pending → available when due |
 
+Plan activation (`POST /pins/redeem`) pays income without any extra call: it runs the same commission
+engine against the plan version's level table (base = plan price) and records the payout as an
+auto-verified sale with invoice reference `ACT-<PIN reference>`. Those rows appear in `GET /sales` and
+`GET /commissions` like any other sale; the sponsor sits at level 1 of the new member's placement.
+
 ## Wallet and withdrawals
 
 | Method | Path | Role |

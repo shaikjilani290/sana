@@ -232,7 +232,7 @@ export function AdminReferralsPage() {
         )}
       </Card>
       <p className="mt-2 flex items-center gap-1 text-[11px] text-slate-400">
-        <Users className="h-3 w-3" /> Registration and referral do not generate income. Income comes only from verified sales.
+        <Users className="h-3 w-3" /> Registration alone does not generate income. Income comes from verified sales and from plan activations.
       </p>
     </div>
   );

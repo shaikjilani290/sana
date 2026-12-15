@@ -20,6 +20,7 @@ import { badRequest, conflict, forbidden, notFound } from '../common/api-error';
 import { generateSecurePin, hashPin, randomCode } from '../common/crypto';
 import { paginate, skipTake } from '../common/pagination';
 import { AuditService } from '../audit/audit.service';
+import { CommissionEngineService } from '../commissions/commission-engine.service';
 import { MatrixService } from '../matrix/matrix.service';
 import { SettingsService } from '../settings/settings.service';
 import { WalletService } from '../wallet/wallet.service';
@@ -62,6 +63,7 @@ export class PinsService {
     private readonly matrix: MatrixService,
     private readonly settings: SettingsService,
     private readonly wallet: WalletService,
+    private readonly engine: CommissionEngineService,
   ) {}
 
   private async decorate(rows: Epin[]): Promise<EpinView[]> {
@@ -421,6 +423,19 @@ export class PinsService {
         actorUserId: userId,
       });
 
+      // Level income for this activation: level 1 goes to the matrix parent
+      // (the sponsor in a sponsor-subtree placement, i.e. referral income),
+      // levels 2..N to the upline. Modelled as an auto-verified sale so
+      // settlement and reversal work unchanged.
+      const income = await this.engine.distributeForActivation(manager, {
+        planVersionId: version.id,
+        planId: epin.planId,
+        sellerUserId: userId,
+        nodeId: placed.node.id,
+        pinReference: epin.reference,
+        actorUserId: userId,
+      });
+
       epin.status = EpinStatus.USED;
       epin.usedByUserId = userId;
       epin.usedAt = new Date();
@@ -458,6 +473,14 @@ export class PinsService {
           membershipId: membership.id,
           nodeId: placed.node.id,
           strategy: placed.strategy,
+          income: income
+            ? {
+                invoiceReference: income.invoiceReference,
+                credited: income.credited,
+                skipped: income.skipped,
+                totalPaise: income.totalPaise,
+              }
+            : null,
         },
         ip: meta?.ip,
         userAgent: meta?.userAgent,

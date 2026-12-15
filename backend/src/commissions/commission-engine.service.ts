@@ -4,6 +4,7 @@ import {
   Commission,
   CommissionReversal,
   MatrixNode,
+  Plan,
   PlanLevelCommission,
   PlanMembership,
   PlanVersion,
@@ -219,6 +220,96 @@ export class CommissionEngineService {
       skipped,
       totalPaise: distributed.toString(),
       rows,
+    };
+  }
+
+  /**
+   * Pays income when a member activates a plan (redeems an E-PIN).
+   *
+   * Level 1 of the plan version's level table goes to the activation node's
+   * matrix parent — in a sponsor-subtree placement that is the sponsor, i.e.
+   * the referral income — and levels 2..N to the upline above it, capped by
+   * the version's commission pool. The base amount is the plan price.
+   *
+   * The distribution is recorded as an auto-verified sale (`ACT-<pin ref>`)
+   * so settlement, refund reversal, reporting and the admin income pages keep
+   * working through one code path instead of a second income engine.
+   *
+   * Returns `null` when there is nothing to pay (no level table, no price, or
+   * the member sits directly under the virtual root). Every precondition is
+   * checked before the first write so the caller can never be left with an
+   * orphan sale row, and activation itself is never blocked by income.
+   */
+  async distributeForActivation(
+    manager: EntityManager,
+    params: {
+      planVersionId: string;
+      planId: string;
+      sellerUserId: string;
+      nodeId: string;
+      pinReference: string;
+      actorUserId: string | null;
+    },
+  ): Promise<{ credited: number; skipped: number; totalPaise: string; invoiceReference: string } | null> {
+    const version = await manager.findOne(PlanVersion, { where: { id: params.planVersionId } });
+    const plan = await manager.findOne(Plan, { where: { id: params.planId } });
+    if (!version || !plan) return null;
+
+    const levelCount = await manager.count(PlanLevelCommission, {
+      where: { planVersionId: version.id },
+    });
+    if (levelCount === 0) {
+      this.logger.warn(
+        `Plan version ${version.id} has no level income configuration: activation ${params.pinReference} paid nothing`,
+      );
+      return null;
+    }
+
+    // Base amount is the plan price; fall back to the version's eligible amount.
+    let base = toPaise(plan.productPricePaise);
+    if (base <= 0n) base = toPaise(version.eligibleSaleAmountPaise);
+    if (base <= 0n) {
+      this.logger.warn(`Plan ${plan.code} has no price: activation ${params.pinReference} paid nothing`);
+      return null;
+    }
+
+    // Nothing to pay when the member sits directly under the virtual root —
+    // i.e. the sponsor holds no position in this plan version.
+    const node = await manager.findOne(MatrixNode, { where: { id: params.nodeId } });
+    if (!node || !node.parentId) return null;
+    const parent = await manager.findOne(MatrixNode, { where: { id: node.parentId } });
+    if (!parent || parent.isSystemRoot) return null;
+
+    const versionPool = toPaise(version.maxCommissionPoolPaise);
+    const pool = versionPool > 0n && versionPool < base ? versionPool : base;
+
+    // One activation per PIN and `Epin.reference` is unique, so this invoice
+    // reference can never collide.
+    const invoiceReference = `ACT-${params.pinReference}`;
+    const sale = manager.create(Sale, {
+      invoiceReference,
+      planId: version.planId,
+      planVersionId: version.id,
+      sellerUserId: params.sellerUserId,
+      productDescription: `Plan activation - ${plan.name} v${version.version}`,
+      grossAmountPaise: base.toString(),
+      eligibleNetAmountPaise: base.toString(),
+      maxCommissionPoolPaise: pool.toString(),
+      status: SaleStatus.VERIFIED,
+      saleDate: new Date().toISOString().slice(0, 10),
+      verifiedAt: new Date(),
+      verifiedByUserId: null,
+      createdByUserId: null,
+      isSeedData: false,
+    });
+    await manager.save(sale);
+
+    const result = await this.distributeForSale(manager, sale, params.actorUserId);
+    return {
+      credited: result.credited,
+      skipped: result.skipped,
+      totalPaise: result.totalPaise,
+      invoiceReference,
     };
   }
 

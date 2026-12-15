@@ -97,6 +97,7 @@ async function main(): Promise<void> {
     audit,
     matrix,
   );
+  const engine = new CommissionEngineService(wallet, settings);
   const pins = new PinsService(
     ds.getRepository(Epin),
     ds.getRepository(EpinAssignment),
@@ -110,8 +111,8 @@ async function main(): Promise<void> {
     matrix,
     settings,
     wallet,
+    engine,
   );
-  const engine = new CommissionEngineService(wallet, settings);
   const sales = new SalesService(
     ds.getRepository(Sale),
     ds.getRepository(PlanVersion),

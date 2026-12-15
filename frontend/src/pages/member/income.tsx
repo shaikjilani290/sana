@@ -51,7 +51,7 @@ export function MemberIncomePage() {
     <div>
       <PageHeader
         title="My income"
-        description="Level income from verified sales in your plan versions"
+        description="Level income from verified sales and plan activations in your plan versions"
         actions={
           <Link to="/app/wallet" className="btn-secondary">
             <Wallet className="h-3.5 w-3.5" /> Wallet
@@ -122,7 +122,7 @@ export function MemberIncomePage() {
               ]}
               rows={listQuery.data?.data ?? []}
               rowKey={(row) => row.id}
-              emptyMessage="No commission yet. Income requires a verified sale."
+              emptyMessage="No commission yet. Income requires a verified sale or a plan activation."
             />
             {listQuery.data ? <Pagination meta={listQuery.data.meta} onPage={setPage} /> : null}
           </>

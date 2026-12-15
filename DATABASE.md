@@ -20,7 +20,7 @@ MySQL 8, schema created by one migration: `backend/src/database/migrations/17350
 | `matrix_roots` | One virtual, non-earning root node per plan version. |
 | `matrix_nodes` | Placement tree. Unique per membership and unique (parent, position). |
 | `matrix_placement_logs` | Placement history: strategy, sponsor membership, depth, position. |
-| `sales` | Product sales. Pending until verified. |
+| `sales` | Product sales (`PENDING` until verified) and auto-verified plan-activation records with invoice `ACT-<PIN reference>`. |
 | `commissions` | Level income rows per sale, level, beneficiary. |
 | `commission_reversals` | Compensating reversal records for refunded sales. |
 | `wallets` | One wallet per user with five money buckets. |

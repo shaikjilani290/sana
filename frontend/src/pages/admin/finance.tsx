@@ -113,7 +113,7 @@ export function AdminSalesPage() {
     <div>
       <PageHeader
         title="Sales management"
-        description="Level income is calculated only from verified genuine sales"
+        description="Level income is calculated from verified sales and from plan activations"
         actions={
           <Button variant="primary" onClick={() => { setError(null); setCreateOpen(true); }}>
             <Plus className="h-3.5 w-3.5" /> Record sale

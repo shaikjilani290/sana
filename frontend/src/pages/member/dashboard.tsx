@@ -188,8 +188,8 @@ export function MemberDashboardPage() {
         <Card>
           <CardHeader title="Income rules" />
           <div className="card-body space-y-1 text-[12px] text-slate-600">
-            <p>• Level income comes only from verified genuine product or service sales in your plan version.</p>
-            <p>• Registration, referrals and PIN purchase never create income.</p>
+            <p>• Level income comes from verified sales in your plan version, and is paid automatically when a member activates a plan.</p>
+            <p>• Registration by itself never creates income.</p>
             <p>• Commissions become withdrawable after the {data.settlementPeriodDays}-day settlement period.</p>
             <Button size="sm" className="mt-2" onClick={() => void refetch()}>
               Refresh data

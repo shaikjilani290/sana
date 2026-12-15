@@ -6,8 +6,8 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
 import { AppDataSource, buildDataSourceOptions } from '../src/database/data-source';
-import { Commission, User } from '../src/common/entities';
-import { UserRole, UserStatus } from '../src/common/enums';
+import { Commission, Sale, User } from '../src/common/entities';
+import { CommissionStatus, SaleStatus, UserRole, UserStatus } from '../src/common/enums';
 import { hashPassword } from '../src/common/crypto';
 
 const API = '/api/v1';
@@ -544,6 +544,69 @@ describe('E-PIN activation and matrix placement', () => {
     expect(unused.status).toBe(200);
     expect(unused.body.data).toHaveLength(1);
   });
+
+  it('pays referral and level income to the upline when a referred member activates', async () => {
+    // Carol is a leaf in the main matrix, so Dana is placed directly under
+    // her: level 1 = the sponsor (referral income), level 2 = bob, level 3 = alice.
+    const dana = await register({
+      fullName: 'Dana Member',
+      email: 'dana@e2e.local',
+      mobile: '9000000009',
+      sponsorCode: state.carol.user.referralCode,
+    });
+    expect(dana.status).toBe(201);
+
+    const walletsBefore: Record<string, string> = {};
+    for (const member of [state.alice, state.bob, state.carol]) {
+      const wallet = await request(http).get(`${API}/wallet/balance`).set(...auth(member.token));
+      walletsBefore[member.user.id] = wallet.body.pendingBalancePaise;
+    }
+
+    const gen = await request(http)
+      .post(`${API}/pins/generate`)
+      .set(...auth(adminToken))
+      .send({ planVersionId: state.mainVersionId, quantity: 1 });
+    expect(gen.status).toBe(201);
+    const pin = gen.body.pins[0];
+
+    const redeem = await request(http)
+      .post(`${API}/pins/redeem`)
+      .set(...auth(dana.token))
+      .send({ planVersionId: state.mainVersionId, pin: pin.pin });
+    expect(redeem.status).toBe(200);
+
+    // One auto-verified sale per activation, keyed by the PIN reference.
+    const sale = await db
+      .getRepository(Sale)
+      .findOne({ where: { invoiceReference: `ACT-${pin.reference}` } });
+    expect(sale).toBeTruthy();
+    expect(sale!.status).toBe(SaleStatus.VERIFIED);
+    expect(sale!.sellerUserId).toBe(dana.user.id);
+
+    const commissions = await db
+      .getRepository(Commission)
+      .find({ where: { saleId: sale!.id }, order: { level: 'ASC' } });
+    expect(commissions.map((c) => c.level)).toEqual([1, 2, 3]);
+    expect(commissions.map((c) => c.beneficiaryUserId)).toEqual([
+      state.carol.user.id,
+      state.bob.user.id,
+      state.alice.user.id,
+    ]);
+    expect(commissions.map((c) => c.amountPaise)).toEqual(['1000', '500', '250']);
+    expect(commissions.every((c) => c.status === CommissionStatus.PENDING)).toBe(true);
+
+    // Each beneficiary's pending balance grew by exactly the credited amount.
+    const expected: Record<string, bigint> = {
+      [state.carol.user.id]: 1000n,
+      [state.bob.user.id]: 500n,
+      [state.alice.user.id]: 250n,
+    };
+    for (const member of [state.alice, state.bob, state.carol]) {
+      const wallet = await request(http).get(`${API}/wallet/balance`).set(...auth(member.token));
+      const delta = BigInt(wallet.body.pendingBalancePaise) - BigInt(walletsBefore[member.user.id]);
+      expect(delta).toBe(expected[member.user.id]);
+    }
+  });
 });
 
 describe('Verified sales and level income', () => {
@@ -636,8 +699,21 @@ describe('Verified sales and level income', () => {
     const aliceWallet = await request(http)
       .get(`${API}/wallet/balance`)
       .set(...auth(state.alice.token));
-    // Only the second sale's level-2 commission remains pending.
-    expect(aliceWallet.body.pendingBalancePaise).toBe('500');
+    // Alice's pending balance is exactly every commission still pending for
+    // her: the second sale's level-2 credit plus the activation income her
+    // downline paid her (the first sale's credits were reversed above).
+    const alicePendingRows = await db.getRepository(Commission).find({
+      where: { beneficiaryUserId: state.alice.user.id, status: CommissionStatus.PENDING },
+    });
+    expect(alicePendingRows.length).toBeGreaterThan(0);
+    const expectedPending = alicePendingRows.reduce((sum, row) => sum + BigInt(row.amountPaise), 0n);
+    expect(aliceWallet.body.pendingBalancePaise).toBe(expectedPending.toString());
+
+    const sale1Rows = await db.getRepository(Commission).find({
+      where: { saleId: state.sale1, beneficiaryUserId: state.alice.user.id },
+    });
+    expect(sale1Rows.length).toBeGreaterThan(0);
+    expect(sale1Rows.every((row) => row.status === CommissionStatus.REVERSED)).toBe(true);
 
     const second = await request(http)
       .post(`${API}/sales/${state.sale1}/refund`)
@@ -679,6 +755,11 @@ describe('Wallet and withdrawals', () => {
       });
     expect(settings.status).toBe(200);
 
+    // Carol may already hold settled activation income, so fund relative to
+    // the balance she has right now.
+    const carolBefore = await request(http).get(`${API}/wallet/balance`).set(...auth(state.carol.token));
+    state.carolAvailableBase = BigInt(carolBefore.body.availableBalancePaise);
+
     const adjust = await request(http)
       .post(`${API}/wallet/admin/adjustments`)
       .set(...auth(adminToken))
@@ -689,7 +770,7 @@ describe('Wallet and withdrawals', () => {
         reason: 'e2e withdrawal funding',
       });
     expect(adjust.status).toBe(201);
-    expect(adjust.body.wallet.availableBalancePaise).toBe('50000');
+    expect(BigInt(adjust.body.wallet.availableBalancePaise)).toBe(state.carolAvailableBase + 50000n);
   });
 
   it('requires a verified bank account', async () => {
@@ -737,7 +818,7 @@ describe('Wallet and withdrawals', () => {
     expect(requestRes.body.request.status).toBe('PENDING');
 
     const wallet = await request(http).get(`${API}/wallet/balance`).set(...auth(state.carol.token));
-    expect(wallet.body.availableBalancePaise).toBe('30000');
+    expect(BigInt(wallet.body.availableBalancePaise)).toBe(state.carolAvailableBase + 30000n);
     expect(wallet.body.heldBalancePaise).toBe('20000');
 
     const overdraft = await request(http)
@@ -762,7 +843,7 @@ describe('Wallet and withdrawals', () => {
     expect(reject.status).toBe(201);
 
     const wallet = await request(http).get(`${API}/wallet/balance`).set(...auth(state.carol.token));
-    expect(wallet.body.availableBalancePaise).toBe('30000');
+    expect(BigInt(wallet.body.availableBalancePaise)).toBe(state.carolAvailableBase + 30000n);
     expect(wallet.body.heldBalancePaise).toBe('20000');
   });
 
@@ -787,7 +868,7 @@ describe('Wallet and withdrawals', () => {
 
     const wallet = await request(http).get(`${API}/wallet/balance`).set(...auth(state.carol.token));
     expect(wallet.body.heldBalancePaise).toBe('0');
-    expect(wallet.body.availableBalancePaise).toBe('30000');
+    expect(BigInt(wallet.body.availableBalancePaise)).toBe(state.carolAvailableBase + 30000n);
     expect(BigInt(wallet.body.totalWithdrawnPaise)).toBeGreaterThanOrEqual(20000n);
   });
 });
@@ -891,6 +972,12 @@ describe('Registration without a sponsor', () => {
     // No sponsor subtree exists, so placement starts from the virtual system root.
     expect(redeem.body.node.strategy).toBe('SYSTEM_ROOT');
     expect(redeem.body.node.parentId).toBeTruthy();
+
+    // With no real parent there is nobody to pay, so no income sale is written.
+    const incomeSale = await db
+      .getRepository(Sale)
+      .findOne({ where: { invoiceReference: `ACT-${gen.body.pins[0].reference}` } });
+    expect(incomeSale).toBeNull();
 
     const me = await request(http).get(`${API}/auth/me`).set(...auth(state.solo.token));
     expect(me.body.status).toBe('ACTIVE');

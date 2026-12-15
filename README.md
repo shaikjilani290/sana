@@ -1,7 +1,7 @@
 # Sana EIC — Dynamic Matrix Management Platform
 
 A database-driven Sana EIC platform built on a **dynamic matrix** (configurable width × height per plan version).
-It covers plan versioning, E-PIN activation, deterministic BFS placement, verified-sale level income,
+It covers plan versioning, E-PIN activation, deterministic BFS placement, plan-activation and verified-sale level income,
 an immutable wallet ledger and manual withdrawals.
 
 - Backend: NestJS + TypeScript + TypeORM + MySQL 8 + JWT + RBAC + class-validator + Swagger
@@ -22,9 +22,20 @@ an immutable wallet ledger and manual withdrawals.
   not consumed.
 - **Deterministic placement.** Breadth-first fill: the sponsor's subtree first, then the first free slot in
   the version. Placement is serialised with a row lock on the plan version.
-- **Level income from verified sales only.** A sale is created as `PENDING` and pays nothing. Verification
-  walks the seller's placement ancestry and credits each level. Ineligible ancestors create a `SKIPPED`
-  record; levels are never compressed or re-pressed. A refund writes compensating ledger entries.
+- **Level income, one engine, two triggers.**
+  - **Plan activation (referral + level income).** When a member redeems an E-PIN the engine runs inside
+    the same transaction: level 1 of the plan version's level table goes to the new node's matrix parent —
+    the sponsor in a sponsor-subtree placement, i.e. referral income — and levels 2..N to the upline, capped
+    by the version's commission pool, with the plan price as the base amount. The payout is recorded as an
+    auto-verified sale `ACT-<PIN reference>` so settlement, refund reversal, reporting and the admin income
+    pages keep working through one path. Nothing is paid when the member lands under the virtual system root
+    (the sponsor holds no position in that version), when the version has no level table, or when the plan
+    has no price — all checked before the first write, so activation itself never fails.
+  - **Product/service sales.** A sale is created as `PENDING` and pays nothing. Verification walks the
+    seller's placement ancestry and credits each level. Ineligible ancestors create a `SKIPPED` record;
+    levels are never compressed or re-pressed. A refund writes compensating ledger entries.
+  - Income lands in the pending bucket and becomes withdrawable only after the settlement period, via
+    `POST /commissions/settle`.
 - **Wallet ledger.** All balances are integer paise in `BIGINT`. Every change is an immutable ledger row
   with before/after balances and an idempotency key. Buckets: pending, available, held.
 - **Withdrawals.** Available → held on request. Approve, process, mark paid, reject (releases funds).

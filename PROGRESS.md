@@ -22,6 +22,7 @@ Status legend:
 | Referrals | IMPLEMENTED BUT UNVERIFIED | Services and routes compile; not exercised by tests |
 | Sales verification | VERIFIED | e2e pending/verify/duplicate/refund |
 | Level income engine, skipped levels, reversals | VERIFIED | e2e amounts, skip reason, compensation, settle |
+| Plan-activation income (referral + level) | IMPLEMENTED | e2e asserts the `ACT-<pin>` sale, level 1 = sponsor and the exact wallet deltas; not executed locally (no reachable MySQL) |
 | Wallet ledger and idempotency | VERIFIED | e2e hold/release/paid and adjustments |
 | Withdrawals lifecycle | VERIFIED | e2e request, overdraft, reject, approve, process, paid |
 | Banking encryption and verification | VERIFIED (API) | e2e save + verify; reveal not exercised |

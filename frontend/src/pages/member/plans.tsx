@@ -221,7 +221,7 @@ export function MemberActivatePlanPage() {
             <p>• Any available (unused) activation PIN works — ask the administrator for one.</p>
             <p>• A PIN works only for the plan version it was generated for.</p>
             <p>• Each plan version allows one position per member.</p>
-            <p>• Activation places you in the matrix but does not create income.</p>
+            <p>• Activation places you in the matrix and pays level income to your sponsor and upline.</p>
             <p className="rounded border border-slate-200 bg-slate-50 px-2 py-1.5">
               Activation PINs you have redeemed: <strong>{pinsQuery.data?.counts.used ?? 0}</strong>
             </p>
