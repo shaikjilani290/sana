@@ -9,6 +9,7 @@ import {
   generateSecurePin,
   hashPassword,
   randomCode,
+  randomMemberCode,
   sha256,
   verifyPassword,
 } from '../common/crypto';
@@ -155,32 +156,53 @@ export class AuthService {
 
     const passwordHash = await hashPassword(dto.password);
 
-    const created = await this.dataSource.transaction(async (manager) => {
-      const user = manager.create(User, {
-        memberCode: `TMP${randomCode(12)}`,
-        fullName: dto.fullName.trim(),
-        email,
-        mobile: dto.mobile.trim(),
-        passwordHash,
-        role: UserRole.MEMBER,
-        status: UserStatus.INACTIVE,
-        // No sponsor by default; assigned below only when a code was supplied.
-        sponsorId: null,
-        referralCode: randomCode(8),
-      });
-      await manager.save(user);
-      if (sponsor) {
-        // A member can never sponsor themselves.
-        if (sponsor.id === user.id) {
-          throw badRequest('SELF_SPONSORSHIP', 'A member cannot sponsor themselves');
-        }
-        user.sponsorId = sponsor.id;
+    // Member IDs are `SEIC` + six random digits (never sequential). A code
+    // that collides — either with an existing member or with a concurrent
+    // registration — is simply retried with a fresh one; the unique index on
+    // `users.member_code` is the final guard.
+    let created: User | null = null;
+    for (let attempt = 0; attempt < 5 && !created; attempt++) {
+      const memberCode = randomMemberCode();
+      try {
+        created = await this.dataSource.transaction(async (manager) => {
+          const clash = await manager.findOne(User, { where: { memberCode } });
+          if (clash) return null;
+
+          const user = manager.create(User, {
+            memberCode,
+            fullName: dto.fullName.trim(),
+            email,
+            mobile: dto.mobile.trim(),
+            passwordHash,
+            role: UserRole.MEMBER,
+            status: UserStatus.INACTIVE,
+            // No sponsor by default; assigned below only when a code was supplied.
+            sponsorId: null,
+            referralCode: randomCode(8),
+          });
+          await manager.save(user);
+          if (sponsor) {
+            // A member can never sponsor themselves.
+            if (sponsor.id === user.id) {
+              throw badRequest('SELF_SPONSORSHIP', 'A member cannot sponsor themselves');
+            }
+            user.sponsorId = sponsor.id;
+            await manager.save(user);
+          }
+          await manager.save(manager.create(Wallet, { userId: user.id }));
+          return user;
+        });
+      } catch (error) {
+        // Only a duplicate-key race on `member_code` is worth retrying; any
+        // other failure (validation, self-sponsorship) must surface now.
+        const message = error instanceof Error ? error.message : '';
+        const duplicate = message.includes('Duplicate entry') || message.includes('ER_DUP_ENTRY');
+        if (!duplicate || attempt === 4) throw error;
       }
-      user.memberCode = `MEM${100000 + Number(user.id)}`;
-      await manager.save(user);
-      await manager.save(manager.create(Wallet, { userId: user.id }));
-      return user;
-    });
+    }
+    if (!created) {
+      throw conflict('MEMBER_CODE_UNAVAILABLE', 'Could not allocate a member ID, please try again');
+    }
 
     await this.audit.record({
       actorUserId: created.id,

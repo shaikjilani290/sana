@@ -28,7 +28,7 @@ Coverage by area:
 
 | Area | Tests | Checks |
 | --- | --- | --- |
-| Auth | 8 | bad password, register, duplicate email, route guards, bad refresh, refresh rotation, `/auth/me`, password change |
+| Auth | 8 | bad password, register (member ID matches `SEIC` + 6 random digits), duplicate email, route guards, bad refresh, refresh rotation, `/auth/me`, password change |
 | Plans | 5 | invalid level count, publish, structural edit refused, new version archives old, member listing |
 | E-PINs and matrix | 12 | raw PIN only once, no raw PIN in listings, reveal + member 403, unknown PIN refused, activation, double redemption, second membership refused, BFS sponsor chain, `MATRIX_FULL` keeps PIN, parallel redemption only once, activation income to the upline |
 | Sales and commissions | 6 | pending sale pays nothing, verify pays levels immediately available, duplicate verify no duplicates, skipped level not compressed, refund reversal, no pending left for settle |

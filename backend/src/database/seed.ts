@@ -197,7 +197,7 @@ async function main(): Promise<void> {
   // --- Members ---------------------------------------------------------------
   const members: User[] = [];
   const firstMember = ds.getRepository(User).create({
-    memberCode: 'MEM100001',
+    memberCode: 'SEIC481520',
     fullName: DEMO_NAMES[0],
     email: 'demo1@sana-eic.local',
     mobile: '9000000101',

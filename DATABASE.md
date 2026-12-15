@@ -7,7 +7,7 @@ MySQL 8, schema created by one migration: `backend/src/database/migrations/17350
 
 | Table | Purpose |
 | --- | --- |
-| `users` | Admins and members. Membership code, referral code, sponsor, status, password hash, login lock fields. |
+| `users` | Admins and members. Membership code (`SEIC` + 6 random digits), referral code, sponsor, status, password hash, login lock fields. |
 | `refresh_tokens` | Hashed refresh tokens with rotation and revocation. |
 | `user_bank_accounts` | Encrypted bank details, verification status, audit trail. |
 | `plans` | Plan identity and product data. |
