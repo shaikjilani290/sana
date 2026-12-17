@@ -94,7 +94,7 @@ export class SettingsService {
       row = this.withdrawalSettings.create({
         id: 1,
         withdrawalsEnabled: false,
-        minAmountPaise: toPaise(50000).toString(),
+        minAmountPaise: toPaise(100).toString(),
         maxAmountPaise: toPaise(5000000).toString(),
         dailyLimitPaise: toPaise(5000000).toString(),
         feeType: ChargeType.FIXED,

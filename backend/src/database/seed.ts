@@ -11,6 +11,7 @@ import {
   PlanLevelCommission,
   PlanMembership,
   PlanVersion,
+  PasswordResetToken,
   RefreshToken,
   Sale,
   SystemSetting,
@@ -36,6 +37,7 @@ import { SalesService } from '../sales/sales.service';
 import { WithdrawalsService, MIN_DIRECT_REFERRALS } from '../withdrawals/withdrawals.service';
 import { CommissionEngineService } from '../commissions/commission-engine.service';
 import { AuthService } from '../auth/auth.service';
+import { MailService } from '../mail/mail.service';
 
 const DEMO_NAMES = [
   'Aarav Sharma',
@@ -136,10 +138,12 @@ async function main(): Promise<void> {
   const auth = new AuthService(
     ds.getRepository(User),
     ds.getRepository(RefreshToken),
+    ds.getRepository(PasswordResetToken),
     ds.getRepository(Wallet),
     new JwtService({ secret: env.jwtSecret }),
     ds,
     audit,
+    new MailService(),
   );
 
   const existingAdmin = await ds.getRepository(User).findOne({ where: { role: UserRole.SUPER_ADMIN } });
@@ -197,7 +201,7 @@ async function main(): Promise<void> {
   // --- Members ---------------------------------------------------------------
   const members: User[] = [];
   const firstMember = ds.getRepository(User).create({
-    memberCode: 'SEIC481520',
+    memberCode: 'SIEC481520',
     fullName: DEMO_NAMES[0],
     email: 'demo1@sana-eic.local',
     mobile: '9000000101',

@@ -34,13 +34,13 @@ export function randomToken(bytes = 32): string {
 }
 
 /**
- * Member IDs look like `SEIC483920`: a fixed platform prefix plus six random
+ * Member IDs look like `SIEC483920`: a fixed platform prefix plus six random
  * digits, never sequential, so IDs cannot be enumerated or inferred from an
  * account id. Collisions are astronomically unlikely (1 in a million) and are
  * retried by the caller against the unique index on `users.member_code`.
  */
 export function randomMemberCode(): string {
-  return `SEIC${String(randomInt(0, 1_000_000)).padStart(6, '0')}`;
+  return `SIEC${String(randomInt(0, 1_000_000)).padStart(6, '0')}`;
 }
 
 export function randomCode(length: number): string {

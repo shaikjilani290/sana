@@ -126,7 +126,7 @@ beforeAll(async () => {
 
   const sponsor = await createUser({
     email: 'sponsor@e2e.local',
-    memberCode: 'SEIC900001',
+    memberCode: 'SIEC900001',
     referralCode: 'SPONSOR1',
     role: UserRole.MEMBER,
     password: 'Member@12345',
@@ -170,8 +170,8 @@ describe('Authentication and authorization', () => {
     });
     expect(res.status).toBe(201);
     expect(res.user.memberCode).toBeTruthy();
-    // IDs are `SEIC` + six random digits — never sequential.
-    expect(res.user.memberCode).toMatch(/^SEIC\d{6}$/);
+    // IDs are `SIEC` + six random digits — never sequential.
+    expect(res.user.memberCode).toMatch(/^SIEC\d{6}$/);
     expect(res.user.sponsorId).toBe(sponsorId);
     state.alice = { token: res.token, user: res.user };
   });

@@ -24,6 +24,7 @@ import {
 import { AppShell, NavGroup } from './layouts/AppShell';
 import { useAuth } from './hooks/useAuth';
 import { LoginPage, RegisterPage } from './pages/auth';
+import { ForgotPasswordPage, ResetPasswordPage } from './pages/password-reset';
 import { AdminDashboardPage } from './pages/admin/dashboard';
 import { AdminMembersPage } from './pages/admin/members';
 import { AdminPlanCreatePage, AdminPlanDetailPage, AdminPlansPage } from './pages/admin/plans';
@@ -225,6 +226,8 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route
           path="/admin/*"
           element={

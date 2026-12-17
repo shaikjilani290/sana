@@ -100,4 +100,30 @@ export const env = {
   get seedMemberPassword(): string {
     return str('SEED_MEMBER_PASSWORD', 'Member@12345');
   },
+  get mail(): {
+    enabled: boolean;
+    host: string;
+    port: number;
+    secure: boolean;
+    user: string;
+    password: string;
+    from: string;
+  } {
+    return {
+      // SMTP is enabled automatically when a host is configured.
+      enabled: str('SMTP_HOST', '') !== '',
+      host: str('SMTP_HOST', ''),
+      port: int('SMTP_PORT', 587),
+      secure: bool('SMTP_SECURE', false),
+      user: str('SMTP_USER', ''),
+      password: str('SMTP_PASSWORD', ''),
+      from: str('MAIL_FROM', `${this.appName} <no-reply@sana-eic.local>`),
+    };
+  },
+  get passwordResetTtlMinutes(): number {
+    return int('PASSWORD_RESET_TTL_MINUTES', 60);
+  },
+  get supportEmail(): string {
+    return str('SUPPORT_EMAIL', 'support@sana-eic.local');
+  },
 };

@@ -230,7 +230,9 @@ export class CommissionEngineService {
    * Level 1 of the plan version's level table goes to the activation node's
    * matrix parent — in a sponsor-subtree placement that is the sponsor, i.e.
    * the referral income — and levels 2..N to the upline above it, capped by
-   * the version's commission pool. The base amount is the plan price.
+   * the version's commission pool. The base amount is the commission pool
+   * from the plan version (falling back to eligible sale amount, then plan
+   * price), so income is paid from the pool rather than the product price.
    *
    * The distribution is recorded as an auto-verified sale (`ACT-<pin ref>`)
    * and paid straight into the beneficiary's available balance, so refund
@@ -267,11 +269,14 @@ export class CommissionEngineService {
       return null;
     }
 
-    // Base amount is the plan price; fall back to the version's eligible amount.
-    let base = toPaise(plan.productPricePaise);
+    // Base amount is the commission pool from the plan version; fall back to
+    // the eligible sale amount, then the plan price. Commission is paid from
+    // the pool, not from the product price.
+    let base = toPaise(version.maxCommissionPoolPaise);
     if (base <= 0n) base = toPaise(version.eligibleSaleAmountPaise);
+    if (base <= 0n) base = toPaise(plan.productPricePaise);
     if (base <= 0n) {
-      this.logger.warn(`Plan ${plan.code} has no price: activation ${params.pinReference} paid nothing`);
+      this.logger.warn(`Plan ${plan.code} has no commission pool: activation ${params.pinReference} paid nothing`);
       return null;
     }
 

@@ -4,7 +4,7 @@ export * from './matrix.entity';
 export * from './finance.entity';
 export * from './system.entity';
 
-import { RefreshToken, User, UserBankAccount } from './user.entity';
+import { PasswordResetToken, RefreshToken, User, UserBankAccount } from './user.entity';
 import { Plan, PlanLevelCommission, PlanMembership, PlanVersion } from './plan.entity';
 import {
   Epin,
@@ -29,6 +29,7 @@ export const ENTITIES = [
   User,
   UserBankAccount,
   RefreshToken,
+  PasswordResetToken,
   Plan,
   PlanVersion,
   PlanLevelCommission,

@@ -78,3 +78,23 @@ export class ChangePasswordDto {
   @IsString()
   confirmPassword!: string;
 }
+
+export class ForgotPasswordDto {
+  @IsString()
+  @MinLength(3)
+  @MaxLength(190)
+  identifier!: string;
+}
+
+export class ResetPasswordDto {
+  @IsString()
+  @MinLength(20)
+  @MaxLength(200)
+  token!: string;
+
+  @Matches(PASSWORD_RULE, { message: PASSWORD_MESSAGE })
+  newPassword!: string;
+
+  @IsString()
+  confirmPassword!: string;
+}

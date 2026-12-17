@@ -376,8 +376,8 @@ export class WithdrawalRequest {
   @Column({ name: 'utr_reference', type: 'varchar', length: 64, nullable: true })
   utrReference!: string | null;
 
-  @Column({ name: 'payout_mode', type: 'enum', enum: ['MANUAL_BANK_TRANSFER', 'SIMULATED'], nullable: true })
-  payoutMode!: 'MANUAL_BANK_TRANSFER' | 'SIMULATED' | null;
+  @Column({ name: 'payout_mode', type: 'enum', enum: ['MANUAL_BANK_TRANSFER', 'SIMULATED', 'UPI'], nullable: true })
+  payoutMode!: 'MANUAL_BANK_TRANSFER' | 'SIMULATED' | 'UPI' | null;
 
   @Column({ name: 'is_simulated', type: 'tinyint', width: 1, default: 0 })
   isSimulated!: boolean;

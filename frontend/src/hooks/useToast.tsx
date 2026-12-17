@@ -40,16 +40,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="fixed bottom-4 right-4 z-[100] flex w-80 flex-col gap-2">
+      <div className="fixed bottom-4 right-4 z-[100] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2">
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`flex items-start gap-2 rounded-md border px-3 py-2 text-[13px] shadow-pop ${
+            className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-[13px] shadow-pop backdrop-blur ${
               toast.tone === 'success'
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                ? 'border-emerald-200 bg-emerald-50/95 text-emerald-800'
                 : toast.tone === 'error'
-                  ? 'border-red-200 bg-red-50 text-red-800'
-                  : 'border-slate-200 bg-white text-slate-700'
+                  ? 'border-red-200 bg-red-50/95 text-red-800'
+                  : 'border-slate-200 bg-white/95 text-slate-700'
             }`}
           >
             {toast.tone === 'success' ? (

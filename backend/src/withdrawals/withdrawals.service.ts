@@ -8,7 +8,6 @@ import {
   WithdrawalStatusHistory,
 } from '../common/entities';
 import {
-  BankVerificationStatus,
   ChargeType,
   WalletBucket,
   WalletDirection,
@@ -188,10 +187,9 @@ export class WithdrawalsService {
     }
     void system;
 
-    const bank = await this.bankAccounts.findOne({ where: { userId } });
-    if (!bank) throw badRequest('BANK_DETAILS_REQUIRED', 'Add your bank account before requesting a withdrawal');
-    if (settings.requireVerifiedBank && bank.verificationStatus !== BankVerificationStatus.VERIFIED) {
-      throw badRequest('BANK_NOT_VERIFIED', 'Your bank account must be verified before withdrawal');
+    const upiId = dto.upiId;
+    if (!upiId) {
+      throw badRequest('UPI_ID_REQUIRED', 'A UPI ID is required to request a withdrawal');
     }
 
     if (dto.idempotencyKey) {
@@ -261,13 +259,10 @@ export class WithdrawalsService {
         deductionPaise: breakdown.deductionPaise,
         netAmountPaise: breakdown.netAmountPaise,
         status: WithdrawalStatus.PENDING,
-        bankAccountId: bank.id,
+        bankAccountId: null,
         bankSnapshot: {
-          accountHolderName: bank.accountHolderName,
-          bankName: bank.bankName,
-          accountNumberLast4: bank.accountNumberLast4,
-          ifscCode: bank.ifscCode,
-          branchName: bank.branchName,
+          upiId,
+          payoutMode: 'UPI',
         },
         idempotencyKey: dto.idempotencyKey ?? null,
         requestedAt: new Date(),
@@ -492,7 +487,7 @@ export class WithdrawalsService {
       });
 
       request.utrReference = dto.utrReference ?? null;
-      request.payoutMode = system.realMoneyPayoutsEnabled ? 'MANUAL_BANK_TRANSFER' : 'SIMULATED';
+      request.payoutMode = 'UPI';
       request.isSimulated = !system.realMoneyPayoutsEnabled;
       request.paidAt = new Date();
       request.processedByUserId = actorId;
@@ -502,7 +497,7 @@ export class WithdrawalsService {
         request,
         WithdrawalStatus.PAID,
         actorId,
-        dto.note ?? (system.realMoneyPayoutsEnabled ? 'Bank transfer confirmed' : 'Simulated payout recorded (development mode)'),
+        dto.note ?? (system.realMoneyPayoutsEnabled ? 'UPI payout confirmed' : 'Simulated UPI payout recorded (development mode)'),
       );
       return { request, alreadyPaid: false };
     });

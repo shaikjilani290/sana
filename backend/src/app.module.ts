@@ -8,6 +8,7 @@ import { AllExceptionsFilter } from './common/http-exception.filter';
 import { JwtAuthGuard, RolesGuard } from './common/auth-context';
 import { User } from './common/entities';
 import { AuthModule } from './auth/auth.module';
+import { MailModule } from './mail/mail.module';
 import { UsersModule } from './users/users.module';
 import { SettingsModule } from './settings/settings.module';
 import { AuditModule } from './audit/audit.module';
@@ -32,6 +33,7 @@ import { HealthModule } from './health/health.module';
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60000, limit: 300 }]),
     SettingsModule,
     AuditModule,
+    MailModule,
     AuthModule,
     UsersModule,
     PlansModule,

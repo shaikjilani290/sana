@@ -21,6 +21,14 @@ export class CreateWithdrawalDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(200)
+  @Matches(/^[a-zA-Z0-9.\-_]{2,200}@[a-zA-Z]{2,200}$/, {
+    message: 'upiId must be a valid UPI ID (e.g. name@upi or mobilenumber@bank)',
+  })
+  upiId?: string;
+
+  @IsOptional()
+  @IsString()
   @MaxLength(80)
   idempotencyKey?: string;
 }

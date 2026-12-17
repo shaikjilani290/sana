@@ -139,6 +139,7 @@ export function MemberBankPage() {
     confirmAccountNumber: '',
     ifscCode: '',
     branchName: '',
+    upiId: '',
   });
   const [error, setError] = useState<string | null>(null);
 
@@ -155,6 +156,7 @@ export function MemberBankPage() {
         bankName: current.bankName || data.data!.bankName,
         ifscCode: current.ifscCode || data.data!.ifscCode,
         branchName: current.branchName || data.data!.branchName,
+        upiId: current.upiId || data.data!.upiId || '',
       }));
     }
   }, [data]);
@@ -205,6 +207,9 @@ export function MemberBankPage() {
               <FormField label="Branch name">
                 <TextInput value={form.branchName} onChange={(event) => setForm({ ...form, branchName: event.target.value })} />
               </FormField>
+              <FormField label="UPI ID" hint="Example: name@upi or 9876543210@bank">
+                <TextInput value={form.upiId} onChange={(event) => setForm({ ...form, upiId: event.target.value.trim() })} />
+              </FormField>
             </div>
             {error ? <p className="text-[12px] text-red-600">{error}</p> : null}
             <Button
@@ -212,14 +217,14 @@ export function MemberBankPage() {
               loading={mutation.isPending}
               onClick={() => {
                 setError(null);
-                if (!form.accountNumber || !form.confirmAccountNumber) {
-                  setError('Enter and confirm the account number');
+                if (!form.upiId && (!form.accountNumber || !form.confirmAccountNumber)) {
+                  setError('Enter a UPI ID or enter and confirm the account number');
                   return;
                 }
                 mutation.mutate();
               }}
             >
-              Save bank details
+              Save payout details
             </Button>
           </div>
         </Card>
@@ -237,12 +242,13 @@ export function MemberBankPage() {
                   { label: 'Account', value: data.data.maskedAccountNumber },
                   { label: 'IFSC', value: data.data.ifscCode },
                   { label: 'Branch', value: data.data.branchName || '—' },
+                  { label: 'UPI ID', value: data.data.upiId || '—' },
                   { label: 'Verification', value: <StatusBadge status={data.data.verificationStatus} /> },
                   { label: 'Verified at', value: dateTime(data.data.verifiedAt) },
                 ]}
               />
             ) : (
-              <p className="text-[12px] text-slate-500">No bank account saved yet.</p>
+              <p className="text-[12px] text-slate-500">No payout details saved yet.</p>
             )}
             {data?.data?.rejectionReason ? (
               <p className="mt-2 rounded border border-red-200 bg-red-50 px-2 py-1.5 text-[11px] text-red-700">

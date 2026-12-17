@@ -80,6 +80,7 @@ const FULL_WIPE_TABLES = [
   'matrix_nodes',
   'matrix_placement_logs',
   'matrix_roots',
+  'password_reset_tokens',
   'plan_memberships',
   'sales',
   'system_settings',

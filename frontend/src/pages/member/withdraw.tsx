@@ -34,6 +34,7 @@ interface Preview {
 
 export function MemberWithdrawPage() {
   const [amount, setAmount] = useState('');
+  const [upiId, setUpiId] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [result, setResult] = useState<{ requestReference: string; netAmountPaise: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -63,12 +64,6 @@ export function MemberWithdrawPage() {
       ).data,
   });
 
-  const bankQuery = useQuery({
-    queryKey: ['bank-account'],
-    queryFn: async () =>
-      (await api.get<{ data: { verificationStatus: string; maskedAccountNumber: string; bankName: string } | null }>('/banking/me')).data,
-  });
-
   const previewQuery = useQuery({
     queryKey: ['withdraw-preview', debouncedAmount],
     queryFn: async () =>
@@ -92,6 +87,7 @@ export function MemberWithdrawPage() {
       (
         await api.post('/withdrawals', {
           amountPaise: rupeesToPaise(amount),
+          upiId,
           idempotencyKey: `withdraw-${Date.now()}-${rupeesToPaise(amount)}`,
         })
       ).data,
@@ -113,7 +109,6 @@ export function MemberWithdrawPage() {
   const settings = settingsQuery.data;
   const available = walletQuery.data?.availableBalancePaise ?? '0';
   const amountPaise = rupeesToPaise(amount);
-  const bank = bankQuery.data?.data;
   const minDirectReferrals = summaryQuery.data?.minDirectReferrals ?? 3;
   const directReferrals = summaryQuery.data?.directReferrals ?? 0;
   const referralEligible = summaryQuery.data?.withdrawalEligible ?? true;
@@ -169,6 +164,17 @@ export function MemberWithdrawPage() {
               />
             </FormField>
 
+            <FormField label="UPI ID" required hint="Example: name@upi or 9876543210@bank">
+              <TextInput
+                value={upiId}
+                onChange={(event) => {
+                  setError(null);
+                  setUpiId(event.target.value.trim());
+                }}
+                placeholder="name@upi"
+              />
+            </FormField>
+
             {amountPaise > 0 ? (
               <div className="rounded border border-slate-200 bg-slate-50 p-3">
                 <KeyValue
@@ -187,7 +193,12 @@ export function MemberWithdrawPage() {
             <div className="flex items-center gap-2">
               <Button
                 variant="primary"
-                disabled={!settings?.withdrawalsEnabled || !referralEligible || amountPaise <= 0}
+                disabled={
+                  !settings?.withdrawalsEnabled ||
+                  !referralEligible ||
+                  amountPaise <= 0 ||
+                  !upiId
+                }
                 onClick={() => { setError(null); setConfirmOpen(true); }}
               >
                 <Banknote className="h-3.5 w-3.5" /> Request withdrawal
@@ -215,24 +226,15 @@ export function MemberWithdrawPage() {
                 { label: 'Deduction', value: settings?.deductionType === 'PERCENTAGE' ? `${Number(settings?.deductionValue).toFixed(2)}%` : money(settings?.deductionValue) },
                 { label: 'Daily limit', value: money(settings?.dailyLimitPaise) },
                 { label: 'Allowed days', value: settings?.allowedDays },
-                { label: 'Bank verification', value: settings?.requireVerifiedBank ? 'Required' : 'Optional' },
               ]}
             />
             <div className="rounded border border-slate-200 bg-slate-50 px-2 py-1.5">
-              <p className="text-[11px] font-medium text-slate-600">Your bank account</p>
-              {bank ? (
-                <>
-                  <p className="text-[11px] text-slate-600">
-                    {bank.bankName} · {bank.maskedAccountNumber}
-                  </p>
-                  <StatusBadge status={bank.verificationStatus} />
-                </>
+              <p className="text-[11px] font-medium text-slate-600">UPI ID for payout</p>
+              {upiId ? (
+                <p className="text-[11px] text-slate-600 font-mono">{upiId}</p>
               ) : (
                 <p className="text-[11px] text-slate-500">
-                  No bank account.{' '}
-                  <Link to="/app/bank" className="text-brand-700 underline">
-                    Add details
-                  </Link>
+                  Enter your UPI ID above to receive payouts.
                 </p>
               )}
             </div>

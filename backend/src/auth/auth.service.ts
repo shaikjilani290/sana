@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { JwtService } from '@nestjs/jwt';
 import { DataSource, IsNull, MoreThan, Repository } from 'typeorm';
-import { RefreshToken, User, Wallet } from '../common/entities';
+import { PasswordResetToken, RefreshToken, User, Wallet } from '../common/entities';
 import { UserRole, UserStatus } from '../common/enums';
 import { badRequest, conflict, forbidden, notFound, tooManyRequests, unauthorized } from '../common/api-error';
 import {
@@ -10,12 +10,14 @@ import {
   hashPassword,
   randomCode,
   randomMemberCode,
+  randomToken,
   sha256,
   verifyPassword,
 } from '../common/crypto';
 import { env } from '../config/env';
 import { AuditService } from '../audit/audit.service';
-import { ChangePasswordDto, LoginDto, RegisterDto } from './auth.dto';
+import { MailService } from '../mail/mail.service';
+import { ChangePasswordDto, ForgotPasswordDto, LoginDto, RegisterDto, ResetPasswordDto } from './auth.dto';
 import type { RequestMeta } from '../common/auth-context';
 
 /** Upper bound while walking a sponsor chain; a cycle always terminates earlier. */
@@ -50,10 +52,12 @@ export class AuthService {
   constructor(
     @InjectRepository(User) private readonly users: Repository<User>,
     @InjectRepository(RefreshToken) private readonly refreshTokens: Repository<RefreshToken>,
+    @InjectRepository(PasswordResetToken) private readonly resetTokens: Repository<PasswordResetToken>,
     @InjectRepository(Wallet) private readonly wallets: Repository<Wallet>,
     private readonly jwt: JwtService,
     private readonly dataSource: DataSource,
     private readonly audit: AuditService,
+    private readonly mail: MailService,
   ) {}
 
   private accessTtlSeconds(): number {
@@ -156,7 +160,7 @@ export class AuthService {
 
     const passwordHash = await hashPassword(dto.password);
 
-    // Member IDs are `SEIC` + six random digits (never sequential). A code
+    // Member IDs are `SIEC` + six random digits (never sequential). A code
     // that collides — either with an existing member or with a concurrent
     // registration — is simply retried with a fresh one; the unique index on
     // `users.member_code` is the final guard.
@@ -408,5 +412,87 @@ export class AuthService {
   /** Used by the seeder to build consistent secure PIN fixtures. */
   newPin(): { pin: string; pinHash: string } {
     return generateSecurePin();
+  }
+
+  /**
+   * Starts a password reset. Always returns the same response so the endpoint
+   * cannot be used to discover which emails/members exist. If the identifier
+   * matches an account, a single-use token is created and emailed.
+   */
+  async requestPasswordReset(dto: ForgotPasswordDto, meta?: RequestMeta): Promise<{ success: boolean }> {
+    const identifier = dto.identifier.trim();
+    const user = await this.users
+      .createQueryBuilder('u')
+      .where('u.email = :identifier OR u.mobile = :identifier OR u.memberCode = :code', {
+        identifier: identifier.toLowerCase(),
+        code: identifier.toUpperCase(),
+      })
+      .getOne();
+
+    if (user && user.status !== UserStatus.BLOCKED) {
+      // Invalidate any outstanding tokens, then issue exactly one new one.
+      await this.resetTokens.update({ userId: user.id, usedAt: IsNull() }, { usedAt: new Date() });
+
+      const rawToken = randomToken(32);
+      const expiresAt = new Date(Date.now() + env.passwordResetTtlMinutes * 60_000);
+      await this.resetTokens.save(
+        this.resetTokens.create({
+          userId: user.id,
+          tokenHash: sha256(rawToken),
+          expiresAt,
+          requestedIp: meta?.ip ?? null,
+        }),
+      );
+
+      const resetUrl = `${env.publicAppUrl.replace(/\/$/, '')}/reset-password?token=${rawToken}`;
+      await this.mail.send(
+        this.mail.passwordReset(user.email, user.fullName, resetUrl, env.passwordResetTtlMinutes),
+      );
+
+      await this.audit.record({
+        actorUserId: user.id,
+        action: 'PASSWORD_RESET_REQUESTED',
+        entityType: 'USER',
+        entityId: user.id,
+        ip: meta?.ip,
+        userAgent: meta?.userAgent,
+      });
+    }
+
+    return { success: true };
+  }
+
+  /** Completes a password reset with a single-use, unexpired token. */
+  async resetPassword(dto: ResetPasswordDto, meta?: RequestMeta): Promise<{ success: boolean }> {
+    if (dto.newPassword !== dto.confirmPassword) {
+      throw badRequest('PASSWORD_MISMATCH', 'Password confirmation does not match');
+    }
+
+    const record = await this.resetTokens.findOne({
+      where: { tokenHash: sha256(dto.token), usedAt: IsNull(), expiresAt: MoreThan(new Date()) },
+    });
+    if (!record) {
+      throw badRequest('INVALID_RESET_TOKEN', 'This password reset link is invalid or has expired');
+    }
+
+    const user = await this.users.findOne({ where: { id: record.userId } });
+    if (!user) throw badRequest('INVALID_RESET_TOKEN', 'This password reset link is invalid or has expired');
+
+    await this.users.update({ id: user.id }, { passwordHash: await hashPassword(dto.newPassword) });
+    record.usedAt = new Date();
+    await this.resetTokens.save(record);
+    // A reset is a security event: sign the member out everywhere.
+    await this.refreshTokens.update({ userId: user.id, revokedAt: IsNull() }, { revokedAt: new Date() });
+
+    await this.audit.record({
+      actorUserId: user.id,
+      action: 'PASSWORD_RESET_COMPLETED',
+      entityType: 'USER',
+      entityId: user.id,
+      ip: meta?.ip,
+      userAgent: meta?.userAgent,
+    });
+
+    return { success: true };
   }
 }

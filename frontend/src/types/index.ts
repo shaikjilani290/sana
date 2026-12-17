@@ -250,6 +250,7 @@ export interface BankAccount {
   accountNumberLast4: string;
   ifscCode: string;
   branchName: string;
+  upiId: string | null;
   verificationStatus: 'UNVERIFIED' | 'PENDING' | 'VERIFIED' | 'REJECTED';
   verifiedAt: string | null;
   rejectionReason: string | null;

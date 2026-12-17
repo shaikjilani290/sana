@@ -74,10 +74,10 @@ export function PageHeader({
           ))}
         </nav>
       ) : null}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight text-slate-900">{title}</h1>
-          {description ? <p className="mt-0.5 text-[13px] text-slate-500">{description}</p> : null}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-[22px] font-semibold leading-tight tracking-tight text-slate-900">{title}</h1>
+          {description ? <p className="mt-1 text-[12px] text-slate-500">{description}</p> : null}
         </div>
         {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
       </div>
@@ -120,23 +120,23 @@ export function StatCard({
 }) {
   const toneClass =
     tone === 'success'
-      ? 'text-emerald-600 bg-emerald-50'
+      ? 'text-emerald-600 bg-emerald-50 ring-emerald-100'
       : tone === 'warning'
-        ? 'text-amber-600 bg-amber-50'
+        ? 'text-amber-600 bg-amber-50 ring-amber-100'
         : tone === 'danger'
-          ? 'text-red-600 bg-red-50'
+          ? 'text-red-600 bg-red-50 ring-red-100'
           : tone === 'brand'
-            ? 'text-brand-600 bg-brand-50'
-            : 'text-slate-500 bg-slate-100';
+            ? 'text-brand-600 bg-brand-50 ring-brand-100'
+            : 'text-slate-500 bg-slate-100 ring-slate-100';
   return (
-    <div className="card px-4 py-3">
+    <div className="stat-card">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[11px] font-medium uppercase leading-tight tracking-wide text-slate-500">{label}</p>
-          <p className="mt-1 truncate text-xl font-semibold tabular-nums text-slate-900">{value}</p>
-          {hint ? <p className="mt-0.5 truncate text-[11px] text-slate-500">{hint}</p> : null}
+          <p className="text-[10px] font-semibold uppercase leading-tight tracking-wider text-slate-400">{label}</p>
+          <p className="mt-1.5 truncate text-[22px] font-semibold tabular-nums leading-tight text-slate-900">{value}</p>
+          {hint ? <p className="mt-1 truncate text-[11px] text-slate-500">{hint}</p> : null}
         </div>
-        {icon ? <span className={`rounded-md p-1.5 ${toneClass}`}>{icon}</span> : null}
+        {icon ? <span className={`shrink-0 rounded-lg p-2 ring-1 ${toneClass}`}>{icon}</span> : null}
       </div>
     </div>
   );
@@ -345,7 +345,7 @@ export function Modal({
   const width = size === 'sm' ? 'max-w-md' : size === 'lg' ? 'max-w-3xl' : 'max-w-xl';
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 pt-16">
-      <div className={`w-full ${width} rounded-lg border border-slate-200 bg-white shadow-pop`}>
+      <div className={`w-full ${width} rounded-2xl border border-slate-200 bg-white shadow-pop`}>
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
           <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
           <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700" aria-label="Close">

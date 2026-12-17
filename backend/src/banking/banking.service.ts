@@ -27,6 +27,7 @@ export class BankingService {
       accountNumberLast4: row.accountNumberLast4,
       ifscCode: row.ifscCode,
       branchName: row.branchName,
+      upiId: row.upiId,
       verificationStatus: row.verificationStatus,
       verifiedAt: row.verifiedAt,
       rejectionReason: row.rejectionReason,
@@ -40,37 +41,51 @@ export class BankingService {
   }
 
   async save(userId: string, dto: SaveBankAccountDto) {
-    if (dto.accountNumber !== dto.confirmAccountNumber) {
-      throw badRequest('ACCOUNT_MISMATCH', 'Account number confirmation does not match');
-    }
-    if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(dto.ifscCode.toUpperCase())) {
-      throw badRequest('INVALID_IFSC', 'IFSC code must be 11 characters (e.g. HDFC0001234)');
-    }
-    const digits = dto.accountNumber.replace(/\s/g, '');
-    if (!/^\d{6,20}$/.test(digits)) {
-      throw badRequest('INVALID_ACCOUNT_NUMBER', 'Account number must be 6-20 digits');
+    const hasUpiId = Boolean(dto.upiId?.trim());
+
+    if (!hasUpiId) {
+      if (!dto.accountNumber || !dto.confirmAccountNumber) {
+        throw badRequest('ACCOUNT_REQUIRED', 'Account number and confirmation are required when no UPI ID is provided');
+      }
+      if (dto.accountNumber !== dto.confirmAccountNumber) {
+        throw badRequest('ACCOUNT_MISMATCH', 'Account number confirmation does not match');
+      }
+      if (!dto.ifscCode || !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(dto.ifscCode.toUpperCase())) {
+        throw badRequest('INVALID_IFSC', 'IFSC code must be 11 characters (e.g. HDFC0001234)');
+      }
+      const digits = dto.accountNumber.replace(/\s/g, '');
+      if (!/^\d{6,20}$/.test(digits)) {
+        throw badRequest('INVALID_ACCOUNT_NUMBER', 'Account number must be 6-20 digits');
+      }
     }
 
     const existing = await this.accounts.findOne({ where: { userId } });
-    const payload = {
+    const payload: Record<string, unknown> = {
       accountHolderName: dto.accountHolderName.trim(),
-      bankName: dto.bankName.trim(),
-      accountNumberEncrypted: encryptSecret(digits),
-      accountNumberLast4: digits.slice(-4),
-      ifscCode: dto.ifscCode.toUpperCase(),
-      branchName: dto.branchName?.trim() ?? '',
+      upiId: dto.upiId?.trim() ?? null,
       verificationStatus: BankVerificationStatus.PENDING,
       verifiedAt: null,
       verifiedByUserId: null,
       rejectionReason: null,
     };
 
+    if (!hasUpiId) {
+      const digits = dto.accountNumber!.replace(/\s/g, '');
+      Object.assign(payload, {
+        bankName: dto.bankName.trim(),
+        accountNumberEncrypted: encryptSecret(digits),
+        accountNumberLast4: digits.slice(-4),
+        ifscCode: dto.ifscCode!.toUpperCase(),
+        branchName: dto.branchName?.trim() ?? '',
+      });
+    }
+
     let saved: UserBankAccount;
     if (existing) {
       Object.assign(existing, payload);
       saved = await this.accounts.save(existing);
     } else {
-      saved = await this.accounts.save(this.accounts.create({ userId, ...payload }));
+      saved = await this.accounts.save(this.accounts.create({ userId, ...payload } as UserBankAccount));
     }
 
     await this.audit.record({
@@ -78,7 +93,7 @@ export class BankingService {
       action: 'BANK_ACCOUNT_SAVED',
       entityType: 'BANK_ACCOUNT',
       entityId: saved.id,
-      metadata: { bankName: saved.bankName, last4: saved.accountNumberLast4 },
+      metadata: { upiId: saved.upiId, bankName: saved.bankName },
     });
 
     return this.view(saved);

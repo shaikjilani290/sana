@@ -96,6 +96,9 @@ export class UserBankAccount {
   @Column({ name: 'branch_name', type: 'varchar', length: 120, default: '' })
   branchName!: string;
 
+  @Column({ name: 'upi_id', type: 'varchar', length: 200, nullable: true })
+  upiId!: string | null;
+
   @Column({
     name: 'verification_status',
     type: 'enum',
@@ -143,6 +146,35 @@ export class RefreshToken {
 
   @Column({ name: 'ip_address', type: 'varchar', length: 64, nullable: true })
   ipAddress!: string | null;
+
+  @CreateDateColumn({ name: 'created_at', type: 'datetime', precision: 3 })
+  createdAt!: Date;
+}
+
+/**
+ * Single-use, hashed password-reset tokens. Only the SHA-256 hash is stored;
+ * the raw token is emailed to the member and can be redeemed once.
+ */
+@Entity('password_reset_tokens')
+@Index(['userId'])
+export class PasswordResetToken {
+  @PrimaryGeneratedColumn({ type: 'bigint', unsigned: true })
+  id!: string;
+
+  @Column({ name: 'user_id', type: 'bigint', unsigned: true })
+  userId!: string;
+
+  @Column({ name: 'token_hash', type: 'char', length: 64, unique: true })
+  tokenHash!: string;
+
+  @Column({ name: 'expires_at', type: 'datetime' })
+  expiresAt!: Date;
+
+  @Column({ name: 'used_at', type: 'datetime', nullable: true })
+  usedAt!: Date | null;
+
+  @Column({ name: 'requested_ip', type: 'varchar', length: 64, nullable: true })
+  requestedIp!: string | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'datetime', precision: 3 })
   createdAt!: Date;
