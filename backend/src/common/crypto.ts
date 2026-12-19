@@ -40,7 +40,7 @@ export function randomToken(bytes = 32): string {
  * retried by the caller against the unique index on `users.member_code`.
  */
 export function randomMemberCode(): string {
-  return `SIEC${String(randomInt(0, 1_000_000)).padStart(6, '0')}`;
+  return `SEIC${String(randomInt(0, 1_000_000)).padStart(6, '0')}`;
 }
 
 export function randomCode(length: number): string {

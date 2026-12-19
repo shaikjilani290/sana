@@ -8,22 +8,11 @@ import {
   ArrowRight,
   BadgeCheck,
   CheckCircle2,
-  Layers3,
   Loader2,
-  Network,
-  ShieldCheck,
-  Sparkles,
-  Wallet,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { api, errorMessage } from '../lib/api';
 import { Button, FormField, PasswordInput, TextInput } from '../components/ui';
-
-const FEATURES = [
-  { icon: <Layers3 className="h-4 w-4" />, title: 'Dynamic matrices', body: 'Configurable plans with precise, auditable placement.' },
-  { icon: <Wallet className="h-4 w-4" />, title: 'Transparent earnings', body: 'Every rupee tracked in an immutable ledger.' },
-  { icon: <Network className="h-4 w-4" />, title: 'Team visibility', body: 'Follow your network and direct referrals in real time.' },
-];
 
 function AuthFrame({
   children,
@@ -39,49 +28,12 @@ function AuthFrame({
   return (
     <div className="min-h-screen bg-slate-50 lg:grid lg:grid-cols-[1.05fr_1fr]">
       {/* Brand / marketing panel */}
-      <aside className="relative hidden overflow-hidden bg-gradient-to-br from-brand-900 via-brand-800 to-slate-900 lg:flex lg:flex-col lg:justify-between lg:p-10">
-        <div className="app-grid absolute inset-0 opacity-40" />
-        <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-brand-500/20 blur-3xl" />
-        <div className="absolute -bottom-28 -left-16 h-72 w-72 rounded-full bg-sky-500/10 blur-3xl" />
-
-        <div className="relative flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-[15px] font-bold text-white ring-1 ring-white/25 backdrop-blur">
-            S
-          </span>
-          <div>
-            <p className="text-[15px] font-semibold tracking-tight text-white">Sana EIC</p>
-            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-brand-200/80">Management Platform</p>
-          </div>
-        </div>
-
-        <div className="relative max-w-md">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-medium text-brand-100 backdrop-blur">
-            <Sparkles className="h-3 w-3" /> Built for serious networks
-          </span>
-          <h2 className="mt-5 text-[30px] font-semibold leading-tight tracking-tight text-white">
-            Grow your network with clarity and control.
-          </h2>
-          <p className="mt-3 text-[13px] leading-relaxed text-brand-100/80">
-            Plans, placements, activation PINs, commissions and payouts — one precise console for members and
-            administrators.
-          </p>
-
-          <div className="mt-8 space-y-3">
-            {FEATURES.map((feature) => (
-              <div key={feature.title} className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-3 backdrop-blur-sm">
-                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-brand-100">
-                  {feature.icon}
-                </span>
-                <div>
-                  <p className="text-[12px] font-semibold text-white">{feature.title}</p>
-                  <p className="text-[11px] text-brand-100/70">{feature.body}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        
+      <aside className="relative hidden overflow-hidden bg-white lg:flex lg:justify-center lg:items-center lg:p-0">
+        <img
+          src="/sana-bg.jpeg"
+          alt="Sana EIC background"
+          className="h-full w-full object-cover"
+        />
       </aside>
 
       {/* Form panel */}
